@@ -121,6 +121,9 @@ func (a *App) releaseProfilesLocalV2(w http.ResponseWriter, r *http.Request) {
 // startPackageOnlyBuild dispatches the existing macOS Internal Test lane and
 // the iOS Simulator lane through their package-only runners.
 func (a *App) startPackageOnlyBuild(w http.ResponseWriter, r *http.Request) {
+	if !a.authorized(w, r) {
+		return
+	}
 	raw, err := io.ReadAll(http.MaxBytesReader(w, r.Body, 4096))
 	if err != nil {
 		fail(w, http.StatusBadRequest, "请选择 Internal Test Profile")
