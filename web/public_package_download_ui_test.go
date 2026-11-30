@@ -6,20 +6,30 @@ import (
 )
 
 func TestPublicPackageDownloadUI(t *testing.T) {
-	for _, name := range []string{"js/releases.js", "js/build-jobs.js"} {
-		raw, err := Files.ReadFile(name)
-		if err != nil { t.Fatal(err) }
-		source := string(raw)
-		start := strings.Index(source, "async function downloadInternalArtifact(")
-		if start < 0 { t.Fatalf("%s: missing download function", name) }
-		end := strings.Index(source[start:], "\n}\n")
-		if end < 0 { t.Fatalf("%s: missing download function end", name) }
-		body := source[start:start+end]
-		if strings.Contains(body, "needAdmin(") || strings.Contains(body, "Authorization") || strings.Contains(body, "state.token") {
-			t.Fatalf("%s: public package download must not require admin credentials", name)
+	for _, tc := range []struct{ file, marker, id string }{
+		{"js/releases.js", "data-history-internal-download", "record.id"},
+		{"js/build-jobs.js", "data-download-internal-artifact", "job.id"},
+	} {
+		raw, err := Files.ReadFile(tc.file)
+		if err != nil {
+			t.Fatal(err)
 		}
-		if !strings.Contains(body, "'/api/builds/'+encodeURIComponent(jobID)+'/artifact'") {
-			t.Fatalf("%s: missing public artifact URL", name)
+		source := string(raw)
+		for _, line := range strings.Split(source, "\n") {
+			if !strings.Contains(line, "const download=") || !strings.Contains(line, tc.marker) {
+				continue
+			}
+			if !strings.Contains(line, "<a class=") || !strings.Contains(line, "href=\"/api/builds/'+encodeURIComponent("+tc.id+")+'/artifact\" download>") {
+				t.Fatalf("%s: expected native anonymous download link", tc.file)
+			}
+			goto checked
+		}
+		t.Fatalf("%s: missing download link", tc.file)
+	checked:
+		for _, forbidden := range []string{"downloadInternalArtifact(", "response.blob()", "准备下载…", "closest('["+tc.marker+"]')"} {
+			if strings.Contains(source, forbidden) {
+				t.Fatalf("%s: obsolete buffered download flow %q", tc.file, forbidden)
+			}
 		}
 	}
 }
