@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Click the visible Clip build 285 history download in isolated anonymous Chrome without restarting ILS",
+  "steps": [
+    {
+      "name": "chrome_anonymous_download",
+      "runtime": "node",
+      "script": "scripts/check-clip-download-browser.mjs",
+      "timeoutSeconds": 90
+    }
+  ],
+  "artifacts": []
+}
