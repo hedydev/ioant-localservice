@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Restart the existing default local ILS listener safely and verify public download access",
+  "steps": [
+    {
+      "name": "restart_ils",
+      "runtime": "python",
+      "script": "scripts/restart-local-ils.py",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
