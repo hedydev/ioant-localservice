@@ -171,14 +171,11 @@ function renderReleases(){
 }
 
 async function downloadInternalArtifact(jobID,name,button){
- if(!needAdmin())return;
  const old=button.textContent;
  button.disabled=true;
  button.textContent='准备下载…';
  try{
-  const response=await fetch('/api/builds/'+encodeURIComponent(jobID)+'/artifact',{
-   headers:{Authorization:'Bearer '+state.token}
-  });
+  const response=await fetch('/api/builds/'+encodeURIComponent(jobID)+'/artifact');
   if(!response.ok){
    let message='下载失败（HTTP '+response.status+'）';
    try{const data=await response.json(); if(data?.error)message=data.error;}catch{}
