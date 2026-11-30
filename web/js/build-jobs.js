@@ -107,7 +107,7 @@ function simulatorRunControls(job){
 function internalArtifactAction(job){
  if(!packageOnlyLane(job)||job.status!=='succeeded'||!job.result?.artifact)return '';
  const name=internalArtifactName(job);
- const download='<button type="button" class="build-artifact" data-download-internal-artifact="'+escapeHTML(job.id)+'" data-artifact-name="'+escapeHTML(name)+'">下载 '+escapeHTML(name)+'</button>';
+ const download='<a class="build-artifact" data-download-internal-artifact="'+escapeHTML(job.id)+'" href="/api/builds/'+encodeURIComponent(job.id)+'/artifact" download>下载 '+escapeHTML(name)+'</a>';
  const install=laneFor(job)==='ios-simulator'?simulatorRunControls(job):'';
  return '<div class="download-row">'+download+install+'</div>';
 }
@@ -120,37 +120,6 @@ function buildDeleteAction(job){
  return '<div class="download-row build-delete-row"><button type="button" class="danger" data-delete-build-job="'+escapeHTML(job.id)+'" data-release-count="'+releaseCount+'" data-has-internal-artifact="'+(internal?'1':'0')+'">'+escapeHTML(label)+'</button></div>';
 }
 
-async function downloadInternalArtifact(jobID,name,button){
- const oldText=button.textContent;
- button.disabled=true;
- button.textContent='准备下载…';
- try{
-  const response=await fetch('/api/builds/'+encodeURIComponent(jobID)+'/artifact');
-  if(!response.ok){
-   let message='下载失败（HTTP '+response.status+'）';
-   try{const data=await response.json(); if(data?.error)message=data.error;}catch{}
-   throw new Error(message);
-  }
-  const blob=await response.blob();
-  const url=URL.createObjectURL(blob);
-  const link=document.createElement('a');
-  link.href=url;
-  link.download=name||('ils-internal-test-'+jobID);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
- }catch(error){
-  console.warn('ILS internal artifact download failed:',error);
-  button.textContent='下载失败';
-  notice(error.message,'error');
-  setTimeout(()=>{button.textContent=oldText;},1500);
-  return;
- }finally{
-  button.disabled=false;
- }
- button.textContent=oldText;
-}
 
 function rememberPendingSimulator(jobID,deviceID){
  const device=simulatorDeviceByID(deviceID);
@@ -507,11 +476,7 @@ export function initBuildJobs(){
   rememberPendingSimulator(select.dataset.simulatorDeviceFor,select.value);
  };
  container.onclick=event=>{
-  const artifactButton=event.target.closest('[data-download-internal-artifact]');
-  if(artifactButton){
-   void downloadInternalArtifact(artifactButton.dataset.downloadInternalArtifact,artifactButton.dataset.artifactName,artifactButton);
-   return;
-  }
+
   const simulatorButton=event.target.closest('[data-install-simulator]');
   if(simulatorButton){
    void installSimulator(simulatorButton.dataset.installSimulator,simulatorButton);
