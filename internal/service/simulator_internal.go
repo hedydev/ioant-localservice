@@ -422,10 +422,8 @@ func (a *App) downloadPackageOnlyArtifact(w http.ResponseWriter, r *http.Request
 		a.downloadInternalBuildArtifact(w, r)
 		return
 	}
-	if !a.authorized(w, r) {
-		return
-	}
-	if job.Status != "succeeded" || job.Result == nil {
+	// Public download only; simulator installation remains administrator-only.
+	if job.Status != "succeeded" || job.Result == nil || job.Result.Status != "succeeded" || job.Result.Platform != "ios" || job.Result.Lane != "ios-simulator" {
 		fail(w, http.StatusConflict, "Simulator 测试包尚未可用")
 		return
 	}
