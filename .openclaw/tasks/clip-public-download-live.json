@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Test full Clip build 285 download, safely restart ILS and verify actual anonymous Chrome click",
+  "steps": [
+    {
+      "name": "clip_public_download",
+      "runtime": "bash",
+      "script": "scripts/validate-clip-download-live.sh",
+      "timeoutSeconds": 240
+    }
+  ],
+  "artifacts": []
+}
