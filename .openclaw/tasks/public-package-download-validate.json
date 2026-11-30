@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Offline ILS anonymous package download and admin boundary regression; no restart",
+  "steps": [
+    {
+      "name": "public_download_regression",
+      "runtime": "bash",
+      "script": "scripts/validate-public-package-download.sh",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
