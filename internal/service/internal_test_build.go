@@ -223,10 +223,8 @@ func (a *App) runInternalTestBuild(ctx context.Context, cancel context.CancelFun
 	finish("succeeded", "")
 }
 
+// Completed package-only artifacts are public, just like published releases.
 func (a *App) downloadInternalBuildArtifact(w http.ResponseWriter, r *http.Request) {
-	if !a.authorized(w, r) {
-		return
-	}
 	id := r.PathValue("job")
 	if !jobRE.MatchString(id) {
 		fail(w, http.StatusNotFound, "任务不存在")
@@ -242,9 +240,13 @@ func (a *App) downloadInternalBuildArtifact(w http.ResponseWriter, r *http.Reque
 		fail(w, http.StatusConflict, "Internal Test 安装包尚未可用")
 		return
 	}
+	if job.Result.Status != "succeeded" || job.Result.Platform != "macos" || job.Result.Lane != job.Lane {
+		fail(w, http.StatusConflict, "Internal Test 安装包尚未可用")
+		return
+	}
 	output := filepath.Join(a.data, "builds", id, "output")
 	artifact, err := outputArtifact(output, job.Result.Artifact)
-	if err != nil {
+	if err != nil || !oneOf(strings.ToLower(filepath.Ext(artifact)), ".dmg", ".pkg", ".zip") {
 		fail(w, http.StatusNotFound, "Internal Test 安装包不存在")
 		return
 	}
