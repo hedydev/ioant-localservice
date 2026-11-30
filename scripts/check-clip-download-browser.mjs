@@ -52,7 +52,7 @@ try{
  const {sessionId}=await send('Target.attachToTarget',{targetId,flatten:true});
  const evaluate=async expression=>(await send('Runtime.evaluate',{expression,returnByValue:true},sessionId)).result.value;
  await send('Page.navigate',{url:base+'/#/projects/ioant-clip/releases'},sessionId);
- const selector='a[data-history-internal-download="'+record.id+'"]';
+ const selector='#releases a[data-history-internal-download="'+record.id+'"]';
  const position=await wait(()=>evaluate('(()=>{const a=document.querySelector('+JSON.stringify(selector)+');if(!a)return null; if(localStorage.getItem("ils.admin-token"))throw Error("Not anonymous"); if(a.getAttribute("href")!=='+JSON.stringify(record.download_url)+')return null; a.scrollIntoView({block:"center"});const b=a.getBoundingClientRect();return b.width&&b.height?{x:b.x+b.width/2,y:b.y+b.height/2}:null;})()'));
  if(await evaluate('Boolean(localStorage.getItem("ils.admin-token"))'))throw Error('Unexpected admin token');
  const started=Date.now();
