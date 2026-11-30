@@ -47,7 +47,7 @@ function internalTestCard(record,{featured=false,showDetails=false,allowDelete=f
   presentation.kind,
   formatDate(record.created_at)
  ].filter(Boolean).join(' · ');
- const download='<button type="button" class="download" data-history-internal-download="'+escapeHTML(record.id)+'" data-artifact-name="'+escapeHTML(record.filename||'Internal-Test')+'">下载 '+escapeHTML((record.filename||'测试包').split('.').pop().toUpperCase())+'</button>';
+ const download='<a class="download" data-history-internal-download="'+escapeHTML(record.id)+'" href="/api/builds/'+encodeURIComponent(record.id)+'/artifact" download>下载 '+escapeHTML((record.filename||'测试包').split('.').pop().toUpperCase())+'</a>';
  const install=record.lane==='ios-simulator'?simulatorHistoryControls(record):'';
  const saved=record.lane==='ios-simulator'?(simulatorState.buildDevices[record.id]||{}):{};
  const target=saved.device_id?'<span class="meta">当前运行设备 · '+escapeHTML([saved.name,saved.runtime].filter(Boolean).join(' · '))+'</span>':'';
@@ -170,33 +170,6 @@ function renderReleases(){
  renderReleaseHistory();
 }
 
-async function downloadInternalArtifact(jobID,name,button){
- const old=button.textContent;
- button.disabled=true;
- button.textContent='准备下载…';
- try{
-  const response=await fetch('/api/builds/'+encodeURIComponent(jobID)+'/artifact');
-  if(!response.ok){
-   let message='下载失败（HTTP '+response.status+'）';
-   try{const data=await response.json(); if(data?.error)message=data.error;}catch{}
-   throw new Error(message);
-  }
-  const blob=await response.blob();
-  const url=URL.createObjectURL(blob);
-  const link=document.createElement('a');
-  link.href=url;
-  link.download=name||('ils-internal-test-'+jobID);
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
- }catch(error){
-  notice(error.message,'error');
- }finally{
-  button.disabled=false;
-  button.textContent=old;
- }
-}
 
 function rememberHistorySimulator(jobID,deviceID){
  const device=simulatorDeviceByID(deviceID);
@@ -355,11 +328,6 @@ export function initReleases(){
  $('#releases').addEventListener('change',handleSimulatorChange);
 
  const handleInternalAction=event=>{
-  const download=event.target.closest('[data-history-internal-download]');
-  if(download){
-   void downloadInternalArtifact(download.dataset.historyInternalDownload,download.dataset.artifactName,download);
-   return true;
-  }
   const install=event.target.closest('[data-history-simulator-install]');
   if(install){
    void installSimulatorArtifact(install.dataset.historySimulatorInstall,install);
