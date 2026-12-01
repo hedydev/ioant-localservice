@@ -33,6 +33,8 @@ export async function startBuild(payload,button){
    notice('iOS Simulator 测试包构建已启动；完成后可直接安装并启动到当前 Simulator，不会创建 Release。');
   }else if(packageOnly){
    notice('Internal Test 打包任务已启动；完成后可直接下载安装包，不会创建 Release。');
+  }else if(buildState.profiles.some(p=>p.id===payload.profile&&['macos-appstore','ios-appstore'].includes(p.lane))){
+   notice('App Store 候选包构建已启动，仅导出，不上传或发布。');
   }else{
    notice('ILS 发布任务已启动；构建、上传和 TestFlight 提交状态会持续更新。');
   }
