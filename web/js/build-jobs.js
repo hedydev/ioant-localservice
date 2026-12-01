@@ -2,7 +2,7 @@
 import {$,state,api,escapeHTML,formatDate,notice,confirmAction} from './core.js';
 import {buildState} from './build-state.js';
 import {platformIcons,targetsForJob,buildAppIcon} from './platform-ui.js';
-import {releaseStatusLabel,testFlightLifecycleView,testFlightLinkSource} from './release-ui.js';
+import {releaseStatusLabel,testFlightLifecycleView,testFlightLinkSource,releaseActionsView} from './release-ui.js';
 import {
  simulatorState,loadIOSSimulators,loadProjectSimulatorSelections,
  simulatorOptions,simulatorDeviceByID
@@ -82,9 +82,7 @@ function linkedReleaseActions(job){
     ?'<span class="build-release-action"><a class="build-artifact" href="'+escapeHTML(release.open_url)+'">在 TestFlight 中打开</a>'+(source?'<span class="release-link-source">'+escapeHTML(source)+'</span>':'')+'</span>'
     :'<span class="meta">TestFlight 链接尚未可用</span>';
   }
-  return release.download_url
-   ?'<a class="build-artifact" href="'+escapeHTML(release.download_url)+'">下载 '+escapeHTML((release.filename||release.id.slice(0,8)))+'</a>'
-   :'';
+  return releaseActionsView(release);
  }).join(' ');
 }
 

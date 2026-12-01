@@ -182,9 +182,15 @@ export function releaseActionsView(release){
   const ext=(release.filename||'artifact').split('.').pop().toUpperCase();
   html+='<a class="download '+(release.install_url?'secondary':'')+'" href="'+escapeHTML(release.download_url)+'">下载 '+escapeHTML(ext)+'</a>';
  }
- if(release.platform==='ios'&&!release.install_url&&release.ota){
-  if(release.ota.status==='pending'||release.ota.status==='syncing')html+='<span class="meta">正在同步到 OTA Gateway…</span>';
-  if(release.ota.status==='failed')html+='<span class="meta">OTA Gateway 同步失败</span>';
+ if(release.platform==='ios'&&!release.install_url){
+  const profile=release.ios?.profile_type;
+  let reason;
+  if(!['ad-hoc','enterprise'].includes(profile))reason=releaseInstallNote(release);
+  else if(!release.ios?.expires_at||!(Date.parse(release.ios.expires_at)>Date.now()))reason='分发描述文件已过期或有效期未知，无法 OTA 安装';
+  else if(release.ota?.status==='pending'||release.ota?.status==='syncing')reason='正在同步到 OTA Gateway…';
+  else if(release.ota?.status==='failed')reason='OTA Gateway 同步失败，请管理员检查设备与 OTA';
+  else reason='尚无可用 HTTPS 安装链接，请管理员检查 OTA Gateway';
+  html+='<span class="meta">'+escapeHTML(reason)+'</span>';
  }
  html+='<span class="meta">'+formatSize(release.size)+' · '+escapeHTML(release.architecture)+' · '+escapeHTML(release.variant||'default')+'</span></div>';
  return html;

@@ -53,3 +53,16 @@ func TestBuildJobsPollingUXContract(t *testing.T) {
 		}
 	}
 }
+
+func TestBuildJobsReuseReleaseInstallActions(t *testing.T) {
+	jobs, err := Files.ReadFile("js/build-jobs.js")
+	if err != nil { t.Fatal(err) }
+	if !strings.Contains(string(jobs), "return releaseActionsView(release);") {
+		t.Fatal("build job must use the shared release actions, including iOS OTA install")
+	}
+	ui, err := Files.ReadFile("js/release-ui.js")
+	if err != nil { t.Fatal(err) }
+	for _, required := range []string{"if(release.install_url)", "安装到 iPhone / iPad", "release.install_url?'secondary'", "尚无可用 HTTPS 安装链接", "分发描述文件已过期或有效期未知"} {
+		if !strings.Contains(string(ui), required) { t.Fatalf("shared release actions missing %q", required) }
+	}
+}
