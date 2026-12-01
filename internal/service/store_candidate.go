@@ -19,6 +19,9 @@ func normalizeProfileEnvironment(p ReleaseProfile) (ReleaseProfile, error) {
 	default:
 		return p, fmt.Errorf("运行环境必须为 Development、Production 或未指定")
 	}
+	if p.Environment != "" && p.ResultContract != "ils-result-v1" {
+		return p, fmt.Errorf("显式运行环境必须使用 ils-result-v1")
+	}
 	if isStoreCandidateLane(p.Lane) {
 		if p.Environment != "Production" || p.ResultContract != "ils-result-v1" {
 			return p, fmt.Errorf("App Store 候选包必须使用 Production 和 ils-result-v1")
@@ -76,7 +79,7 @@ func storeCandidateEnv(env []string) []string {
 	for _, item := range env {
 		key, _, _ := strings.Cut(item, "=")
 		if key == "ILS_TOKEN_FILE" || key == "LOCALSERVICE_TOKEN_FILE" ||
-			key == "ILS_PUBLISH_MODE" || strings.HasPrefix(key, "ILS_ASC_") {
+			key == "ILS_PUBLISH_MODE" || key == "ILS_APPLE_SIGNING_IDENTITY" || strings.HasPrefix(key, "ILS_ASC_") {
 			continue
 		}
 		out = append(out, item)
