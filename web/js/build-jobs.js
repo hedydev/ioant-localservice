@@ -269,6 +269,9 @@ function updateProgress(article,job){
 function resultView(job){
  if(!job.result)return '';
  const result=job.result;
+ if(['macos-appstore','ios-appstore'].includes(result.lane)){
+  return '<div class="submission-result"><strong>App Store 候选包（仅本地）</strong><span>'+escapeHTML(result.version||'')+' ('+escapeHTML(result.build||'')+')</span><small>'+escapeHTML(result.environment||'')+' · 未上传 Apple，未创建公开 Release</small><small>'+escapeHTML(result.artifact||'')+'</small></div>';
+ }
  if(result.lane==='ios-testflight'){
   const release=linkedRelease(job);
   const releaseStatus=release?.status||'submitted';
@@ -320,6 +323,8 @@ function pipelineView(job){
   return pipeline+(presentation?testFlightLifecycleView(presentation,{compact:true}):'');
  }
  const lanes={
+  'macos-appstore':['preflight','archive','export','validate','complete'],
+  'ios-appstore':['preflight','archive','export','validate','complete'],
   'ios-adhoc':['preflight','archive','validate','export','publish','complete'],
   'ios-simulator':['preflight','build','package','complete'],
   'macos-test':['preflight','build','package','complete'],
