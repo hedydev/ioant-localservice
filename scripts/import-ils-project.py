@@ -25,6 +25,7 @@ PROFILE_KEYS = {
     "channel",
     "variant",
     "lane",
+    "environment",
     "result_contract",
     "build_type",
     "testflight_url",
