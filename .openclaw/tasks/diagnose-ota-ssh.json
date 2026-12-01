@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only ILS OTA SSH route diagnostics",
+  "steps": [
+    {
+      "name": "diagnose_ota_ssh",
+      "runtime": "python",
+      "script": "scripts/diagnose-ota-ssh.py",
+      "timeoutSeconds": 90
+    }
+  ],
+  "artifacts": []
+}
