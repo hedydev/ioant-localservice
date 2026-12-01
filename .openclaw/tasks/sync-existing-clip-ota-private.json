@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "Sync existing Clip Build 321 only, verify manifest and IPA range",
+  "steps": [
+    {
+      "name": "sync_existing_clip_321",
+      "runtime": "python",
+      "script": "scripts/sync-existing-clip-ota-private.py",
+      "timeoutSeconds": 360
+    }
+  ]
+}
