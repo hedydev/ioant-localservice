@@ -4,8 +4,8 @@
   "steps": [
     {
       "name": "ota_local_rebind_plan",
-      "runtime": "python",
-      "script": "scripts/ota-lightsail-rebind-local.py --plan",
+      "runtime": "bash",
+      "script": "scripts/ota-lightsail-rebind-plan.sh",
       "timeoutSeconds": 75
     }
   ],
