@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "title": "Create only missing Clip OTA project directory, then sync existing IPA",
+  "steps": [
+    {
+      "name": "prepare_clip_directory",
+      "runtime": "python",
+      "script": "scripts/prepare-clip-ota-project-directory.py",
+      "timeoutSeconds": 60
+    },
+    {
+      "name": "sync_existing_clip_321",
+      "runtime": "python",
+      "script": "scripts/sync-existing-clip-ota-private.py",
+      "timeoutSeconds": 360
+    }
+  ]
+}
