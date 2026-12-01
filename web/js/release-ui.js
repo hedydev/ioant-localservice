@@ -1,4 +1,4 @@
-import {escapeHTML,channelNames,formatSize,formatDate} from './core.js';
+import {escapeHTML,channelNames,formatSize,formatDate,notice} from './core.js';
 import {platformIcons,targetsForRelease,releaseAppIcon} from './platform-ui.js';
 
 const statusLabels={
@@ -138,6 +138,31 @@ export function testFlightLinkSource(release){
  return '链接来源：TestFlight link';
 }
 
+export async function copyInstallURL(button){
+ const url=button?.dataset?.copyInstallUrl||'';
+ if(!url)return;
+ try{
+  if(navigator.clipboard?.writeText){
+   await navigator.clipboard.writeText(url);
+  }else{
+   const field=document.createElement('textarea');
+   field.value=url;
+   field.setAttribute('readonly','');
+   field.style.position='fixed';
+   field.style.top='-1000px';
+   field.style.opacity='0';
+   document.body.appendChild(field);
+   field.select();
+   const copied=document.execCommand('copy');
+   field.remove();
+   if(!copied)throw new Error('clipboard_unavailable');
+  }
+  notice('直装链接已复制，请在 iPhone / iPad 的 Safari 中打开。','success');
+ }catch{
+  notice('复制失败，请在 iPhone / iPad 的 Safari 中打开安装页面。','warning');
+ }
+}
+
 export function testFlightLifecycleView(release,{compact=false}={}){
  if(release?.delivery!=='testflight')return '';
  const info=release.testflight||{};
@@ -177,10 +202,17 @@ export function releaseActionsView(release){
   html+='</div>';
   return html;
  }
- if(release.install_url)html+='<a class="download" href="'+escapeHTML(release.install_url)+'">安装到 iPhone / iPad</a>';
+ if(release.install_url){
+  html+='<a class="download" href="'+escapeHTML(release.install_url)+'">直接安装到 iPhone / iPad</a>';
+  if(release.platform==='ios'){
+   html+='<button type="button" class="download secondary release-install-copy" data-copy-install-url="'+escapeHTML(release.install_url)+'">复制直装链接</button>';
+   html+='<span class="meta release-install-guidance">请在 iPhone / iPad 的 Safari 中打开；Mac 浏览器不能直接安装到手机。</span>';
+  }
+ }
  if(release.download_url){
   const ext=(release.filename||'artifact').split('.').pop().toUpperCase();
-  html+='<a class="download '+(release.install_url?'secondary':'')+'" href="'+escapeHTML(release.download_url)+'">下载 '+escapeHTML(ext)+'</a>';
+  const label=release.platform==='ios'?'下载 IPA（备用）':'下载 '+ext;
+  html+='<a class="download '+(release.install_url?'secondary':'')+'" href="'+escapeHTML(release.download_url)+'">'+escapeHTML(label)+'</a>';
  }
  if(release.platform==='ios'&&!release.install_url){
   const profile=release.ios?.profile_type;
