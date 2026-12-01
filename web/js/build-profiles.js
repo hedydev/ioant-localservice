@@ -203,12 +203,12 @@ function syncProfileForm(){
  ensureStoreCandidateFields();
  ensureSimulatorDeviceField();
  const platform=form.elements.platform.value;
- const contract=form.elements.result_contract.value;
  const lane=form.elements.lane;
  [...lane.options].forEach(option=>option.hidden=!option.value.startsWith(platform+'-'));
  if(!lane.value.startsWith(platform+'-'))lane.value=platform==='ios'?'ios-adhoc':'macos-test';
  const candidate=isStoreCandidate(lane.value);
  if(candidate){form.elements.environment.value='Production';form.elements.result_contract.value='ils-result-v1';}
+ form.elements.environment.onchange=syncProfileForm;
  const legacy=form.elements.result_contract.value!=='ils-result-v1';
  const multipleTeams=appleSigningTeams.length>1;
  const testflight=lane.value==='ios-testflight';
