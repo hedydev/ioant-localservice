@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Validate Production export-only Profile contracts, privacy boundary, UI syntax and full ILS regression; no Apple upload or build",
+  "steps": [
+    {
+      "name": "store_candidate_regression",
+      "runtime": "bash",
+      "script": "scripts/validate-store-candidate.sh",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
