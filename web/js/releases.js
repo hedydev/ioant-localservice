@@ -1,6 +1,6 @@
 import {$,state,api,escapeHTML,notice,needAdmin,confirmAction,channelNames,formatSize,formatDate} from './core.js';
 import {refreshData} from './projects.js';
-import {renderReleaseCard} from './release-ui.js';
+import {renderReleaseCard,copyInstallURL} from './release-ui.js';
 import {platformIcons,projectAppIcon} from './platform-ui.js';
 import {
  simulatorState,loadIOSSimulators,loadProjectSimulatorSelections,
@@ -335,9 +335,19 @@ export function initReleases(){
   }
   return false;
  };
- $('#overview-latest').addEventListener('click',handleInternalAction);
+ const handleCopyInstall=event=>{
+  const button=event.target.closest('[data-copy-install-url]');
+  if(!button)return false;
+  void copyInstallURL(button);
+  return true;
+ };
+ $('#overview-latest').addEventListener('click',event=>{
+  if(handleInternalAction(event))return;
+  handleCopyInstall(event);
+ });
  $('#releases').addEventListener('click',event=>{
   if(handleInternalAction(event))return;
+  if(handleCopyInstall(event))return;
   const releaseDelete=event.target.closest('[data-delete-release]');
   if(releaseDelete){
    void deleteReleaseRecord(releaseDelete);
