@@ -45,3 +45,13 @@
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
+button.download {
+  border: 0;
+}
+
+.release-install-guidance {
+  flex: 1 0 100%;
+  margin-top: 1px;
+  line-height: 1.45;
+}
