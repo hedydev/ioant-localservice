@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "title": "Repair OTA local SSH route and verify existing gateway identity",
+  "steps": [
+    {
+      "name": "ota_private_ssh_repair",
+      "runtime": "python",
+      "script": "scripts/repair-current-ota-private-ssh.py",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "ota_ssh_repair",
+      "file": "ils-ota-private-ssh-repair.json",
+      "format": "json"
+    }
+  ]
+}
