@@ -557,6 +557,7 @@ func (a *App) startBuild(w http.ResponseWriter, r *http.Request) {
 	if profile != nil {
 		j.Platform = profile.Platform
 		j.Lane = profile.Lane
+		j.Environment = profile.Environment
 		j.ReleaseVariant = profile.Variant
 		j.ReleaseChannel = profile.Channel
 		j.ReleaseArchitecture = profile.Architecture
@@ -1006,7 +1007,7 @@ func (a *App) runBuild(ctx context.Context, cancel context.CancelFunc, j BuildJo
 			"ILS_CHANNEL="+profile.Channel,
 			"ILS_ARCHITECTURE="+profile.Architecture,
 			"ILS_VARIANT="+profile.Variant,
-			"ILS_LANE="+profile.Lane)
+			"ILS_LANE="+profile.Lane, "ILS_ENVIRONMENT="+profile.Environment)
 		if profile.AppleTeamID!="" {
 			env=append(env,"ILS_APPLE_TEAM_ID="+profile.AppleTeamID)
 		}
