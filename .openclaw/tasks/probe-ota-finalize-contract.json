@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "Test OTA SCP and finalize in isolated disposable project subdirectory",
+  "steps": [
+    {
+      "name": "ota_finalize_probe",
+      "runtime": "python",
+      "script": "scripts/probe-ota-finalize-contract.py",
+      "timeoutSeconds": 160
+    }
+  ]
+}
