@@ -229,10 +229,6 @@ func (a *App) startLocalCheckoutBuild(w http.ResponseWriter, r *http.Request) {
 			fail(w, http.StatusConflict, readErr.Error())
 			return
 		}
-		if value.Lane == "macos-test" || value.Lane == "ios-simulator" {
-			fail(w, http.StatusBadRequest, "Internal Test 请使用 internal-builds 接口")
-			return
-		}
 		if isStoreCandidateLane(value.Lane) && !appleTeamIDRE.MatchString(value.AppleTeamID) {
 			fail(w, http.StatusConflict, "App Store 候选包必须明确选择 Apple Team")
 			return
