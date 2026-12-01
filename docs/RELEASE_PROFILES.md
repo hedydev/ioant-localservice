@@ -64,7 +64,8 @@ A dirty worktree or non-`main` branch is valid build input. ILS does **not** run
 | `architecture` | `arm64`, `x86_64`, or `universal`; iOS must be arm64 |
 | `channel` | `dev`, `beta`, or `stable` |
 | `variant` | Stable package identity |
-| `lane` | `ios-adhoc`, `ios-testflight`, `ios-simulator`, `macos-test`, or `macos-release` |
+| `lane` | `ios-adhoc`, `ios-testflight`, `ios-simulator`, `macos-test`, `macos-release`, `macos-appstore`, or `ios-appstore` |
+| `environment` | Optional `Development` / `Production`. Empty preserves existing project behavior. Explicit environment requires `ils-result-v1` and matching result metadata. |
 | `result_contract` | Preferred: `ils-result-v1`; empty keeps legacy artifact-field behavior |
 | `apple_team_id` | Optional 10-character Apple Team ID. ILS exposes detected local signing teams in the Profile UI and exports the selected value as `ILS_APPLE_TEAM_ID`. Required by the UI when multiple signing teams are detected for an iOS profile. |
 | `testflight_url` | Optional fallback Apple TestFlight invitation URL. Valid only for `ios-testflight`. When App Store Connect exposes an enabled Beta Group public link, that API-derived link takes priority. |
@@ -334,3 +335,12 @@ ILS stores the identifiers and local path in its own protected data directory. I
 The status resolver reads Build Upload first, then the App Store Connect Build, Build Beta Detail, and Beta Group/public-link state. A configured target Group can be created/resolved and associated automatically after the Build is valid. External Beta App Review submission is opt-in rather than implicit. ILS rate-limits background refreshes and also provides an explicit **Refresh Release Status** action.
 
 See [APP_STORE_CONNECT.md](APP_STORE_CONNECT.md) for configuration and status semantics.
+
+
+## Export-only App Store candidates (2026-12-01)
+
+The `macos-appstore` and `ios-appstore` lanes are Production-only, administrator-triggered **candidate exports**, not App Store submissions or local Releases. They require an explicit Apple Team, an available matching distribution application signing identity, and a single project-owned build entrypoint using `ils-result-v1`. The runner exports `ILS_ENVIRONMENT=Production`, the selected signing identity and `ILS_PUBLISH_MODE=artifact-only`, without providing ILS token-file or ASC upload environment variables. Trusted project scripts still run locally, not in an OS security sandbox.
+
+Expected result: `status=succeeded`, `distribution=app-store-connect`, `environment=Production`, matching lane/platform/architecture, real version/build/bundle ID, SHA-256 and a PKG (macOS) or IPA (iOS) within the job output. No submission_result. ILS verifies the contract and file integrity, including iOS package identity, not the project's actual distribution signature/entitlements; project-specific validation remains mandatory. The runner finishes before publication, does not invoke push.sh or TestFlight upload, and excludes candidates from public download/history. Administrators see the local artifact path in Build Jobs. Existing anonymous Release/Internal Test downloads are unchanged.
+
+Old profiles with omitted environment continue to work. Explicit Development TestFlight and Production Internal Test are rejected. Profile environment metadata is not a substitute for Xcode configuration, signed entitlements, CloudKit schema readiness, or app runtime isolation. No Clip store profiles are registered by this stage: product build/export scripts and sandbox/extension acceptance must be completed first. Existing ILS App Store Connect/TestFlight automation is not changed. Validation: `bash scripts/validate-store-candidate.sh`. Do not submit or install candidate packages during this regression.
