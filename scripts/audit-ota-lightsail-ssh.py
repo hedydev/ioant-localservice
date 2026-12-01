@@ -2,6 +2,9 @@
 """Read-only Lightsail SSH reachability/firewall audit; no AWS mutations."""
 import ipaddress
 import json
+import os
+from pathlib import Path
+import shutil
 import subprocess
 import urllib.request
 
@@ -11,13 +14,30 @@ PROFILE = "hedydev-sg"
 EXPECTED_PUBLIC_IP = "13.213.140.184"
 
 
-def aws_json(args):
-    command = ["aws", "--profile", PROFILE, "--region", REGION] + args + ["--output", "json"]
+def aws_binary():
+    found = shutil.which("aws")
+    if found:
+        return found
+    for candidate in (
+        Path("/opt/homebrew/bin/aws"),
+        Path("/usr/local/bin/aws"),
+        Path.home() / ".local/bin/aws",
+        Path.home() / "bin/aws",
+    ):
+        if candidate.is_file() and os.access(candidate, os.X_OK):
+            return str(candidate)
+    return None
+
+
+def aws_json(binary, args):
+    command = [binary, "--profile", PROFILE, "--region", REGION] + args + ["--output", "json"]
     try:
         proc = subprocess.run(command, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
                               text=True, timeout=25, check=False)
-    except (OSError, subprocess.TimeoutExpired):
-        return None, "aws_cli_unavailable_or_timeout"
+    except subprocess.TimeoutExpired:
+        return None, "aws_request_timeout"
+    except OSError:
+        return None, "aws_cli_unavailable"
     if proc.returncode != 0:
         error = (proc.stderr or "").lower()
         if "unable to locate credentials" in error or "expiredtoken" in error:
@@ -49,11 +69,14 @@ def allowed(cidr, address):
 
 
 def main():
+    binary = aws_binary()
     result = {
         "read_only": True,
         "instance": INSTANCE,
         "region": REGION,
         "aws_profile": PROFILE,
+        "aws_cli_found": bool(binary),
+        "aws_cli_name": Path(binary).name if binary else None,
         "instance_query": "pending",
         "firewall_query": "pending",
         "instance_state": None,
@@ -66,20 +89,24 @@ def main():
         "ssh_port_22_unrestricted": None,
         "ssh_allowed_source_rule_count": None,
     }
+    if not binary:
+        result["instance_query"] = "aws_cli_unavailable"
+        result["firewall_query"] = "aws_cli_unavailable"
+        result["result"] = "AUDIT_INCOMPLETE"
+        print(json.dumps(result, ensure_ascii=False, indent=2), flush=True)
+        return
 
-    instance, error = aws_json(["lightsail", "get-instance", "--instance-name", INSTANCE])
+    instance, error = aws_json(binary, ["lightsail", "get-instance", "--instance-name", INSTANCE])
     if error:
         result["instance_query"] = error
     else:
         item = instance.get("instance") or {}
         result["instance_query"] = "ok"
         result["instance_state"] = item.get("state", {}).get("name")
-        public_ip = item.get("publicIpAddress")
-        private_ip = item.get("privateIpAddress")
-        result["public_ip_matches_expected"] = public_ip == EXPECTED_PUBLIC_IP
-        result["private_ip_present"] = bool(private_ip)
+        result["public_ip_matches_expected"] = item.get("publicIpAddress") == EXPECTED_PUBLIC_IP
+        result["private_ip_present"] = bool(item.get("privateIpAddress"))
 
-    ports, error = aws_json(["lightsail", "get-instance-port-states", "--instance-name", INSTANCE])
+    ports, error = aws_json(binary, ["lightsail", "get-instance-port-states", "--instance-name", INSTANCE])
     if error:
         result["firewall_query"] = error
     else:
@@ -92,10 +119,7 @@ def main():
             if not isinstance(start, int) or not isinstance(end, int):
                 continue
             cidrs = list(item.get("cidrs") or []) + list(item.get("ipv6Cidrs") or [])
-            row = {
-                "state": item.get("state"),
-                "cidrs": cidrs,
-            }
+            row = {"state": item.get("state"), "cidrs": cidrs}
             for port in range(start, end + 1):
                 by_port[port] = row
         for port, key in ((22, "ssh_port_22"), (80, "http_port_80"), (443, "https_port_443")):
