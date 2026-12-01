@@ -56,7 +56,16 @@ def main():
         if not binary:raise RuntimeError("aws_cli_missing")
         def aws(*args):
             p=run([binary,*args,"--profile","hedydev-sg","--region",REGION,"--no-cli-pager","--no-cli-auto-prompt","--output","json","--cli-connect-timeout","5","--cli-read-timeout","8"],25)
-            if p.returncode:raise RuntimeError("aws_read_failed")
+            if p.returncode:
+                lower=p.stderr.lower()
+                m=re.search(r"\(([A-Za-z0-9]{3,64})\)",p.stderr)
+                category=m.group(1) if m else (
+                    "login_expired" if any(x in lower for x in ("expired","reauthenticate","aws login","login session")) else
+                    "credentials_unavailable" if "credentials" in lower else
+                    "endpoint_unavailable" if "endpoint" in lower else "cli_failed")
+                report["aws_failed_operation"]=" ".join(args[:2])
+                report["aws_error_category"]=category
+                raise RuntimeError("aws_read_failed")
             return json.loads(p.stdout)
         who=aws("sts","get-caller-identity")
         if who.get("Account")!="761948847297":raise RuntimeError("aws_account_unverified")
