@@ -34,6 +34,20 @@ function ensureSimulatorLaneOption(){
  lane.insertBefore(option,testflight||null);
 }
 
+function ensureStoreCandidateFields(){
+ const form=$('#profile-form');
+ const lane=form.elements.lane;
+ for(const [value,label] of [['macos-appstore','macOS · App Store 候选包'],['ios-appstore','iOS · App Store 候选包']]){
+  if(![...lane.options].some(option=>option.value===value))lane.add(new Option(label,value));
+ }
+ if(form.elements.environment)return;
+ const label=document.createElement('label');
+ label.innerHTML='运行环境<select name="environment"><option value="">未指定（兼容旧项目）</option><option value="Development">Development</option><option value="Production">Production</option></select><span class="meta">由项目脚本实现并验证，不能仅靠此选项切换应用云环境。</span>';
+ lane.closest('label').after(label);
+}
+
+function isStoreCandidate(lane){return lane==='macos-appstore'||lane==='ios-appstore';}
+
 function ensureSimulatorDeviceField(){
  const form=$('#profile-form');
  if(form.elements.simulator_device_id)return;
@@ -105,6 +119,7 @@ function profileSummary(profile){
  const standard=profile.result_contract==='ils-result-v1';
  const lane=profile.lane||(profile.platform==='ios'?'ios-adhoc':'macos-test');
  const simulator=lane==='ios-simulator';
+ const candidate=isStoreCandidate(lane);
  const metadata=standard
   ?'标准契约 · '+lane
   :(profile.platform==='ios'?'兼容模式：version/build 自动读取 IPA':'兼容模式 · version: '+profile.version_command+' · build: '+profile.build_number_command);
@@ -113,7 +128,7 @@ function profileSummary(profile){
     ?'App Store Connect / TestFlight submission'
     :simulator
      ?'Simulator .app ZIP · package-only · 构建后可选择设备直接运行'
-     :'由 ILS_OUTPUT_DIR/ils-result.json 返回最终产物')
+     :candidate?'App Store 候选包 · 仅本地导出，不上传、不发布':'由 ILS_OUTPUT_DIR/ils-result.json 返回最终产物')
   :'产物：'+profile.artifact;
  const team=!simulator&&profile.apple_team_id?'<br>Apple Team · '+escapeHTML(profile.apple_team_id):'';
  const testflight=profile.testflight_url?'<br>TestFlight 邀请链接已配置':'';
@@ -127,7 +142,7 @@ function profileSummary(profile){
   :'';
  return platformIcons(targetsForProfile(profile))+(profile.platform==='ios'?'iOS':profile.platform==='macos'?'macOS':escapeHTML(profile.platform))+' · '+escapeHTML(profile.architecture)+' · '+escapeHTML(profile.channel)+' · '+escapeHTML(profile.variant)+
   '<br>构建类型 · '+escapeHTML(buildTypeLabel(profile.build_type))+' · 单脚本入口'+
-  '<br>'+escapeHTML(metadata)+'<br>'+escapeHTML(output)+team+testflight+group+simulatorNote;
+  '<br>'+escapeHTML(metadata)+' · '+escapeHTML(profile.environment||'运行环境未指定')+'<br>'+escapeHTML(output)+team+testflight+group+simulatorNote;
 }
 
 function renderProfiles(){
@@ -142,9 +157,9 @@ function renderProfiles(){
 
  $('#release-profiles').innerHTML=buildState.profiles.map(profile=>{
   const signingLane=profile.platform==='ios'&&profile.lane!=='ios-simulator';
-  const teamRequired=signingLane&&appleSigningTeams.length>1&&!profile.apple_team_id;
+  const teamRequired=(isStoreCandidate(profile.lane)||(signingLane&&appleSigningTeams.length>1))&&!profile.apple_team_id;
   const runBlocked=blocked||teamRequired;
-  const runLabel=profile.lane==='ios-simulator'?'构建 Simulator 测试包':profile.platform==='macos'&&profile.lane==='macos-test'?'构建测试包':'构建并发布';
+  const runLabel=isStoreCandidate(profile.lane)?'构建 App Store 候选包':profile.lane==='ios-simulator'?'构建 Simulator 测试包':profile.platform==='macos'&&profile.lane==='macos-test'?'构建测试包':'构建并发布';
   return '<article class="release">'+
    '<div class="release-top">'+
     '<div class="profile-title-block">'+projectAppIcon(state.project,profile.platform,{className:'profile-app-icon',title:profile.name})+'<div><strong>'+platformIcons(targetsForProfile(profile))+escapeHTML(profile.name)+'</strong><div class="meta">ILS / '+escapeHTML(profile.id)+'</div></div></div>'+
@@ -185,18 +200,21 @@ export async function loadReleaseProfiles(){
 function syncProfileForm(){
  const form=$('#profile-form');
  ensureSimulatorLaneOption();
+ ensureStoreCandidateFields();
  ensureSimulatorDeviceField();
  const platform=form.elements.platform.value;
  const contract=form.elements.result_contract.value;
  const lane=form.elements.lane;
  [...lane.options].forEach(option=>option.hidden=!option.value.startsWith(platform+'-'));
  if(!lane.value.startsWith(platform+'-'))lane.value=platform==='ios'?'ios-adhoc':'macos-test';
- const legacy=contract!=='ils-result-v1';
+ const candidate=isStoreCandidate(lane.value);
+ if(candidate){form.elements.environment.value='Production';form.elements.result_contract.value='ils-result-v1';}
+ const legacy=form.elements.result_contract.value!=='ils-result-v1';
  const multipleTeams=appleSigningTeams.length>1;
  const testflight=lane.value==='ios-testflight';
  const simulator=lane.value==='ios-simulator';
  const signingLane=platform==='ios'&&!simulator;
- form.elements.apple_team_id.required=signingLane&&multipleTeams;
+ form.elements.apple_team_id.required=candidate||(signingLane&&multipleTeams);
  form.elements.apple_team_id.disabled=simulator;
  const teamHelp=$('#profile-apple-team-help');
  if(simulator)teamHelp.textContent='iOS Simulator 构建不签名，不需要 Apple Team 或 Provisioning Profile。';
@@ -236,7 +254,7 @@ function syncProfileForm(){
  form.elements.build_number_command.required=legacy&&platform==='macos';
  $('#profile-contract-help').textContent=legacy
   ?'兼容模式：ILS 根据 Artifact Path 发布；macOS 还需要 version/build 命令。'
-  :(testflight
+  :(candidate?'仅导出 Production 候选包到任务目录，不上传 Apple，不创建公开 Release。':testflight
     ?'单脚本模式：项目脚本完成预检查、构建和 TestFlight 上传，并写入 ILS_OUTPUT_DIR/ils-result.json。'
     :simulator
      ?'Simulator Internal Test：脚本构建 iphonesimulator .app，打包 ZIP 并写入 ils-result.json；ILS 不创建 Release，构建后可在任意可用 Simulator 上直接运行。'
@@ -251,6 +269,7 @@ async function openProfile(profile=null){
  }
  ensureBuildTypeField();
  ensureSimulatorLaneOption();
+ ensureStoreCandidateFields();
  ensureSimulatorDeviceField();
  const form=$('#profile-form');
  form.reset();
@@ -260,6 +279,7 @@ async function openProfile(profile=null){
  form.elements.channel.value='dev';
  form.elements.variant.value='default';
  form.elements.lane.value='ios-adhoc';
+ form.elements.environment.value='';
  form.elements.result_contract.value='ils-result-v1';
  form.elements.build_type.value='native';
  const selectedTeam=profile?.apple_team_id||'';
@@ -307,6 +327,7 @@ function resetProfiles(){
 export function initBuildProfiles(){
  ensureBuildTypeField();
  ensureSimulatorLaneOption();
+ ensureStoreCandidateFields();
  ensureSimulatorDeviceField();
  $('#new-release-profile').onclick=()=>void openProfile();
  $('#profile-form [name=platform]').onchange=syncProfileForm;
