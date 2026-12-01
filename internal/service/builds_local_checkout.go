@@ -229,6 +229,14 @@ func (a *App) startLocalCheckoutBuild(w http.ResponseWriter, r *http.Request) {
 			fail(w, http.StatusConflict, readErr.Error())
 			return
 		}
+		if value.Lane == "macos-test" || value.Lane == "ios-simulator" {
+			fail(w, http.StatusBadRequest, "Internal Test 请使用 internal-builds 接口")
+			return
+		}
+		if isStoreCandidateLane(value.Lane) && !appleTeamIDRE.MatchString(value.AppleTeamID) {
+			fail(w, http.StatusConflict, "App Store 候选包必须明确选择 Apple Team")
+			return
+		}
 		profile = &value
 		mode, title = "profile", value.Name
 		buildType = a.readProfileBuildType(id, value.ID)
@@ -265,6 +273,7 @@ func (a *App) startLocalCheckoutBuild(w http.ResponseWriter, r *http.Request) {
 	if profile != nil {
 		job.Platform = profile.Platform
 		job.Lane = profile.Lane
+		job.Environment = profile.Environment
 		job.ReleaseVariant = profile.Variant
 		job.ReleaseChannel = profile.Channel
 		job.ReleaseArchitecture = profile.Architecture
@@ -411,9 +420,16 @@ func (a *App) runLocalCheckoutBuild(ctx context.Context, cancel context.CancelFu
 			"ILS_ARCHITECTURE="+profile.Architecture,
 			"ILS_VARIANT="+profile.Variant,
 			"ILS_LANE="+profile.Lane,
+			"ILS_ENVIRONMENT="+profile.Environment,
 		)
 		if profile.AppleTeamID != "" {
 			env = append(env, "ILS_APPLE_TEAM_ID="+profile.AppleTeamID)
+		}
+		if isStoreCandidateLane(profile.Lane) {
+			signing, signingErr := resolveStoreCandidateSigning(ctx, *profile)
+			if signingErr != nil { finish("failed", signingErr.Error()); return }
+			env = append(storeCandidateEnv(env), "ILS_APPLE_SIGNING_IDENTITY="+signing.Identity)
+			fmt.Fprintln(log, "App Store candidate: export only; no ILS publication or Apple upload")
 		}
 		if profile.Lane == "ios-testflight" {
 			env = append(env, a.appStoreConnectBuildEnv()...)
@@ -494,6 +510,14 @@ func (a *App) runLocalCheckoutBuild(ctx context.Context, cancel context.CancelFu
 			job.Lane = result.Lane
 			version, build = result.Version, result.Build
 			_ = a.writeBuild(job)
+			if isStoreCandidateLane(profile.Lane) {
+				job.Stage = "complete"
+				job.StageState = "succeeded"
+				job.Progress = nil
+				job.Message = "App Store 候选包已导出；未上传 Apple，未创建公开 Release"
+				finish("succeeded", "")
+				return
+			}
 			if profile.Lane == "ios-testflight" {
 				release, publishErr := a.publishTestFlightRelease(job, *profile, result)
 				if publishErr != nil {
