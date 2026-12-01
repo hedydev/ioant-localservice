@@ -54,7 +54,9 @@ func TestStoreCandidateResult(t *testing.T) {
 	if err!=nil{t.Fatal(err)}
 	p:=ReleaseProfile{Platform:"macos",Architecture:"arm64",Lane:"macos-appstore",Environment:"Production"}
 	base:=BuildResult{SchemaVersion:1,Platform:"macos",Architecture:"arm64",Lane:p.Lane,Status:"succeeded",Environment:"Production",Distribution:"app-store-connect",BundleID:"com.example.app",Version:"1.2.3",Build:"7",Artifact:path,SHA256:sha}
-	if got,err:=validateContractResult(p,base,out);err!=nil||got!=path{t.Fatalf("contract fixture rejected: %s %v",got,err)}
+	resolved,err:=filepath.EvalSymlinks(path)
+	if err!=nil{t.Fatal(err)}
+	if got,err:=validateContractResult(p,base,out);err!=nil||got!=resolved{t.Fatalf("contract fixture rejected: %s %v",got,err)}
 	for _, tc:=range []struct{name string;mutate func(*BuildResult)}{
 		{"wrong environment",func(r *BuildResult){r.Environment="Development"}},
 		{"missing environment",func(r *BuildResult){r.Environment=""}},
