@@ -9,6 +9,8 @@ import socket
 import subprocess
 import urllib.request
 
+ROOT = Path(__file__).resolve().parents[1]
+CONFIG = ROOT / ".localservice" / "ota-gateway.json"
 INSTANCE = "ioant-ls-wfk-20261026"
 REGION = "ap-southeast-1"
 PROFILE = "hedydev-sg"
@@ -69,6 +71,24 @@ def allowed(cidr, address):
         return False
 
 
+def ssh_alias_hostname():
+    try:
+        cfg = json.loads(CONFIG.read_text(encoding="utf-8"))
+        alias = str(cfg.get("ssh_host") or "")
+        if not alias:
+            return None
+        proc = subprocess.run(["ssh", "-G", alias], stdout=subprocess.PIPE,
+                              stderr=subprocess.DEVNULL, text=True, timeout=8, check=False)
+        if proc.returncode != 0:
+            return None
+        for line in proc.stdout.splitlines():
+            if line.startswith("hostname "):
+                return line.split(None, 1)[1].strip()
+    except (OSError, ValueError, subprocess.TimeoutExpired):
+        pass
+    return None
+
+
 def dns_addresses(host):
     try:
         return sorted({item[4][0] for item in socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)})
@@ -89,10 +109,11 @@ def main():
         "firewall_query": "pending",
         "instance_state": None,
         "actual_public_ip": None,
+        "actual_private_ip": None,
         "expected_public_ip": EXPECTED_PUBLIC_IP,
         "public_ip_matches_expected": None,
         "ota_dns_matches_instance_public_ip": None,
-        "private_ip_present": None,
+        "ssh_alias_resolves_to_instance_private_ip": None,
         "ssh_port_22": None,
         "http_port_80": None,
         "https_port_443": None,
@@ -115,10 +136,12 @@ def main():
         result["instance_query"] = "ok"
         result["instance_state"] = item.get("state", {}).get("name")
         public_ip = item.get("publicIpAddress")
+        private_ip = item.get("privateIpAddress")
         result["actual_public_ip"] = public_ip
+        result["actual_private_ip"] = private_ip
         result["public_ip_matches_expected"] = public_ip == EXPECTED_PUBLIC_IP
-        result["private_ip_present"] = bool(item.get("privateIpAddress"))
         result["ota_dns_matches_instance_public_ip"] = public_ip in dns_addresses("ota.ioant.com")
+        result["ssh_alias_resolves_to_instance_private_ip"] = ssh_alias_hostname() == private_ip
 
     ports, error = aws_json(binary, ["lightsail", "get-instance-port-states", "--instance-name", INSTANCE])
     if error:
@@ -151,10 +174,12 @@ def main():
             result["result"] = "INSTANCE_NOT_RUNNING"
         elif result["ota_dns_matches_instance_public_ip"] is not True:
             result["result"] = "OTA_DNS_INSTANCE_MISMATCH"
+        elif result["ssh_alias_resolves_to_instance_private_ip"] is not True:
+            result["result"] = "SSH_ALIAS_TARGET_MISMATCH"
         elif result["ssh_port_22"] != "open":
             result["result"] = "SSH_FIREWALL_NOT_OPEN"
         elif result["current_egress_ip_allowed_for_ssh"] is False:
-            result["result"] = "CURRENT_EGRESS_NOT_ALLOWED"
+            result["result"] = "PUBLIC_SSH_EGRESS_NOT_ALLOWED_PRIVATE_ALIAS_EXPECTED"
         elif result["current_egress_ip_allowed_for_ssh"] is None:
             result["result"] = "EGRESS_ALLOWLIST_UNVERIFIED"
         else:
