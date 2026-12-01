@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only plan for guarded local ILS OTA SSH target rebind",
+  "steps": [
+    {
+      "name": "ota_local_rebind_plan",
+      "runtime": "python",
+      "script": "scripts/ota-lightsail-rebind-local.py --plan",
+      "timeoutSeconds": 75
+    }
+  ],
+  "artifacts": []
+}
