@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only inspect safe metadata of local OTA config",
+  "steps": [
+    {
+      "name": "ota_local_config_inspect",
+      "runtime": "python",
+      "script": "scripts/inspect-ota-local-config.py",
+      "timeoutSeconds": 30
+    }
+  ],
+  "artifacts": []
+}
