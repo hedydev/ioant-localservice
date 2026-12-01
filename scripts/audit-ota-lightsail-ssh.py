@@ -5,6 +5,7 @@ import json
 import os
 from pathlib import Path
 import shutil
+import socket
 import subprocess
 import urllib.request
 
@@ -68,6 +69,13 @@ def allowed(cidr, address):
         return False
 
 
+def dns_addresses(host):
+    try:
+        return sorted({item[4][0] for item in socket.getaddrinfo(host, None, type=socket.SOCK_STREAM)})
+    except OSError:
+        return []
+
+
 def main():
     binary = aws_binary()
     result = {
@@ -80,7 +88,10 @@ def main():
         "instance_query": "pending",
         "firewall_query": "pending",
         "instance_state": None,
+        "actual_public_ip": None,
+        "expected_public_ip": EXPECTED_PUBLIC_IP,
         "public_ip_matches_expected": None,
+        "ota_dns_matches_instance_public_ip": None,
         "private_ip_present": None,
         "ssh_port_22": None,
         "http_port_80": None,
@@ -103,8 +114,11 @@ def main():
         item = instance.get("instance") or {}
         result["instance_query"] = "ok"
         result["instance_state"] = item.get("state", {}).get("name")
-        result["public_ip_matches_expected"] = item.get("publicIpAddress") == EXPECTED_PUBLIC_IP
+        public_ip = item.get("publicIpAddress")
+        result["actual_public_ip"] = public_ip
+        result["public_ip_matches_expected"] = public_ip == EXPECTED_PUBLIC_IP
         result["private_ip_present"] = bool(item.get("privateIpAddress"))
+        result["ota_dns_matches_instance_public_ip"] = public_ip in dns_addresses("ota.ioant.com")
 
     ports, error = aws_json(binary, ["lightsail", "get-instance-port-states", "--instance-name", INSTANCE])
     if error:
@@ -135,8 +149,8 @@ def main():
     if result["instance_query"] == "ok" and result["firewall_query"] == "ok":
         if result["instance_state"] != "running":
             result["result"] = "INSTANCE_NOT_RUNNING"
-        elif result["public_ip_matches_expected"] is not True:
-            result["result"] = "PUBLIC_IP_MISMATCH"
+        elif result["ota_dns_matches_instance_public_ip"] is not True:
+            result["result"] = "OTA_DNS_INSTANCE_MISMATCH"
         elif result["ssh_port_22"] != "open":
             result["result"] = "SSH_FIREWALL_NOT_OPEN"
         elif result["current_egress_ip_allowed_for_ssh"] is False:
