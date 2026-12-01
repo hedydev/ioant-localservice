@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Recover and verify existing Clip build 321 OTA delivery only",
+  "steps": [
+    {
+      "name": "recover_clip_ota",
+      "runtime": "python",
+      "script": "scripts/recover-clip-ota-321.py",
+      "timeoutSeconds": 420
+    }
+  ],
+  "artifacts": []
+}
