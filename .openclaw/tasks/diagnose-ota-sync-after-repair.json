@@ -1,0 +1,12 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only inspect Clip OTA failure and remote directory",
+  "steps": [
+    {
+      "name": "ota_sync_failure_readonly",
+      "runtime": "python",
+      "script": "scripts/diagnose-ota-sync-after-repair.py",
+      "timeoutSeconds": 70
+    }
+  ]
+}
