@@ -2,7 +2,7 @@
 import {$,state,api,escapeHTML,formatDate,notice,confirmAction} from './core.js';
 import {buildState} from './build-state.js';
 import {platformIcons,targetsForJob,buildAppIcon} from './platform-ui.js';
-import {releaseStatusLabel,testFlightLifecycleView,testFlightLinkSource,releaseActionsView} from './release-ui.js';
+import {releaseStatusLabel,testFlightLifecycleView,testFlightLinkSource,releaseActionsView,copyInstallURL} from './release-ui.js';
 import {
  simulatorState,loadIOSSimulators,loadProjectSimulatorSelections,
  simulatorOptions,simulatorDeviceByID
@@ -483,6 +483,11 @@ export function initBuildJobs(){
   const simulatorButton=event.target.closest('[data-install-simulator]');
   if(simulatorButton){
    void installSimulator(simulatorButton.dataset.installSimulator,simulatorButton);
+   return;
+  }
+  const copyInstallButton=event.target.closest('[data-copy-install-url]');
+  if(copyInstallButton){
+   void copyInstallURL(copyInstallButton);
    return;
   }
   const deleteButton=event.target.closest('[data-delete-build-job]');
