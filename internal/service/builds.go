@@ -309,8 +309,8 @@ func normalizeReleaseProfile(p ReleaseProfile) (ReleaseProfile, error) {
 		return p, fmt.Errorf("平台、架构或渠道无效")
 	}
 	if !slugRE.MatchString(p.Variant) { return p, fmt.Errorf("variant 必须是小写字母、数字或连字符") }
-	if p.Platform == "ios" && !oneOf(p.Lane, "ios-adhoc", "ios-testflight", "ios-appstore", "ios-simulator") {
-		return p, fmt.Errorf("iOS lane 必须是 ios-adhoc、ios-testflight、ios-appstore 或 ios-simulator")
+	if p.Platform == "ios" && !oneOf(p.Lane, "ios-adhoc", "ios-testflight", "ios-appstore") {
+		return p, fmt.Errorf("iOS lane 必须是 ios-adhoc、ios-testflight 或 ios-appstore")
 	}
 	if p.Platform == "macos" && !oneOf(p.Lane, "macos-test", "macos-release", "macos-appstore") {
 		return p, fmt.Errorf("macOS lane 必须是 macos-test、macos-release 或 macos-appstore")
