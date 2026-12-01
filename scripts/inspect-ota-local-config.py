@@ -78,6 +78,33 @@ def probe_ssh(alias_mode):
     return "ssh_failed_other"
 
 
+def probe_current_alias(host):
+    if not host or not NEW_KEY.is_file():
+        return "alias_or_key_missing"
+    args = [
+        "ssh", "-i", str(NEW_KEY), "-o", "BatchMode=yes",
+        "-o", "IdentitiesOnly=yes", "-o", "StrictHostKeyChecking=yes",
+        "-o", "ConnectTimeout=8", host, "true",
+    ]
+    proc = run(args, timeout=12)
+    if proc is None:
+        return "probe_timeout_or_exec_error"
+    if proc.returncode == 0:
+        return "connected"
+    error = (proc.stderr or "").lower()
+    if "host key verification failed" in error or "no such identity" in error:
+        return "host_key_or_identity_unverified"
+    if "connection timed out" in error or "operation timed out" in error:
+        return "connection_timeout"
+    if "no route to host" in error or "network is unreachable" in error:
+        return "no_route"
+    if "connection refused" in error:
+        return "connection_refused"
+    if "permission denied" in error:
+        return "authentication_denied"
+    return "ssh_failed_other"
+
+
 def main():
     if not CONFIG.is_file():
         raise SystemExit("LOCAL_OTA_CONFIG_MISSING")
@@ -101,6 +128,7 @@ def main():
         "new_lightsail_key_exists": NEW_KEY.is_file(),
     }
     result.update(ssh_config(host))
+    result["current_alias_ssh_probe"] = probe_current_alias(host)
     result["new_lightsail_direct_ssh_probe"] = probe_ssh(False)
     result["new_lightsail_via_existing_alias_hostkey_probe"] = probe_ssh(True)
     print(json.dumps(result, ensure_ascii=False, indent=2), flush=True)
