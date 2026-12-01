@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only inspect Lightsail SSH firewall and current Mac egress allowlist",
+  "steps": [
+    {
+      "name": "ota_lightsail_ssh_firewall_audit",
+      "runtime": "python",
+      "script": "scripts/audit-ota-lightsail-ssh.py",
+      "timeoutSeconds": 75
+    }
+  ],
+  "artifacts": []
+}
