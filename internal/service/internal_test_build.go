@@ -82,7 +82,7 @@ func (a *App) startInternalTestBuild(w http.ResponseWriter, r *http.Request) {
 	}
 	job := BuildJob{
 		ID: randomID(16), ProjectID: project, Mode: "profile", ProfileID: profile.ID,
-		Title: profile.Name, Platform: profile.Platform, Lane: profile.Lane,
+		Title: profile.Name, Platform: profile.Platform, Lane: profile.Lane, Environment: profile.Environment,
 		ReleaseVariant: profile.Variant, ReleaseChannel: profile.Channel,
 		ReleaseArchitecture: profile.Architecture, ReleaseNotes: profile.Notes,
 		Status: "running", Stage: "preflight", Commit: snapshot.Head,
@@ -162,7 +162,7 @@ func (a *App) runInternalTestBuild(ctx context.Context, cancel context.CancelFun
 		"ILS_GIT_BRANCH="+snapshot.Branch, "ILS_GIT_DIRTY="+dirtyValue, "ILS_GIT_UPSTREAM="+snapshot.Upstream, "ILS_GIT_REMOTE="+snapshot.Remote,
 		"ILS_BUILD_TYPE="+snapshot.BuildType,
 		"ILS_PLATFORM="+profile.Platform, "ILS_CHANNEL="+profile.Channel, "ILS_ARCHITECTURE="+profile.Architecture,
-		"ILS_VARIANT="+profile.Variant, "ILS_LANE="+profile.Lane, "ILS_PUBLISH_MODE=artifact-only",
+		"ILS_VARIANT="+profile.Variant, "ILS_LANE="+profile.Lane, "ILS_PUBLISH_MODE=artifact-only", "ILS_ENVIRONMENT="+profile.Environment,
 		"ILS_APPLE_TEAM_ID="+developmentSigning.TeamID,
 		"ILS_APPLE_SIGNING_IDENTITY="+developmentSigning.Identity,
 		"APPLE_SIGNING_IDENTITY="+developmentSigning.Identity,
@@ -194,6 +194,7 @@ func (a *App) runInternalTestBuild(ctx context.Context, cancel context.CancelFun
 		finish("failed", err.Error())
 		return
 	}
+	if err := validateResultEnvironment(profile, result); err != nil { finish("failed", err.Error()); return }
 	if result.Status != "succeeded" || result.Platform != "macos" || result.Lane != "macos-test" {
 		finish("failed", "Internal Test 结果必须是 succeeded + macos + macos-test")
 		return
