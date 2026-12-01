@@ -26,6 +26,7 @@ func normalizeSimulatorReleaseProfile(profile ReleaseProfile) (ReleaseProfile, e
 		return profile, fmt.Errorf("iOS Simulator Profile 必须使用 ils-result-v1")
 	}
 	profile.AppleTeamID = ""
+	profile.Lane = "ios-adhoc"
 	normalized, err := normalizeReleaseProfile(profile)
 	if err != nil {
 		return normalized, err
@@ -34,7 +35,7 @@ func normalizeSimulatorReleaseProfile(profile ReleaseProfile) (ReleaseProfile, e
 	if normalized.Architecture != "arm64" {
 		return normalized, fmt.Errorf("iOS Simulator Profile 当前仅支持 Apple Silicon arm64")
 	}
-	return normalized, nil
+	return normalizeProfileEnvironment(normalized)
 }
 
 // releaseProfilesLocalV2 extends the current local-checkout profile API with an
