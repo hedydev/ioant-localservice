@@ -26,7 +26,6 @@ func normalizeSimulatorReleaseProfile(profile ReleaseProfile) (ReleaseProfile, e
 		return profile, fmt.Errorf("iOS Simulator Profile 必须使用 ils-result-v1")
 	}
 	profile.AppleTeamID = ""
-	profile.Lane = "ios-adhoc"
 	normalized, err := normalizeReleaseProfile(profile)
 	if err != nil {
 		return normalized, err
@@ -200,7 +199,7 @@ func (a *App) startSimulatorInternalTestBuild(w http.ResponseWriter, r *http.Req
 	}
 	job := BuildJob{
 		ID: randomID(16), ProjectID: project, Mode: "profile", ProfileID: profile.ID,
-		Title: profile.Name, Platform: profile.Platform, Lane: profile.Lane,
+		Title: profile.Name, Platform: profile.Platform, Lane: profile.Lane, Environment: profile.Environment,
 		ReleaseVariant: profile.Variant, ReleaseChannel: profile.Channel,
 		ReleaseArchitecture: profile.Architecture, ReleaseNotes: profile.Notes,
 		Status: "running", Stage: "preflight", Commit: snapshot.Head,
@@ -283,7 +282,7 @@ func (a *App) runSimulatorInternalTestBuild(ctx context.Context, cancel context.
 		"ILS_GIT_BRANCH="+snapshot.Branch, "ILS_GIT_DIRTY="+dirtyValue, "ILS_GIT_UPSTREAM="+snapshot.Upstream, "ILS_GIT_REMOTE="+snapshot.Remote,
 		"ILS_BUILD_TYPE="+snapshot.BuildType,
 		"ILS_PLATFORM=ios", "ILS_CHANNEL="+profile.Channel, "ILS_ARCHITECTURE="+profile.Architecture,
-		"ILS_VARIANT="+profile.Variant, "ILS_LANE=ios-simulator", "ILS_PUBLISH_MODE=artifact-only",
+		"ILS_VARIANT="+profile.Variant, "ILS_LANE=ios-simulator", "ILS_PUBLISH_MODE=artifact-only", "ILS_ENVIRONMENT="+profile.Environment,
 		"ILS_SIMULATOR_UDID="+device.UDID, "ILS_SIMULATOR_NAME="+device.Name, "ILS_SIMULATOR_RUNTIME="+device.Runtime,
 	)
 	fmt.Fprintf(log, "ILS iOS Simulator Internal Test\nBranch: %s\nHEAD: %s\nDirty: %t\nBuild type: %s\nSimulator: %s · %s · %s\nNo signing team, provisioning profile, App Store Connect upload, or Release record is required.\n", snapshot.Branch, snapshot.Head, snapshot.Dirty, snapshot.BuildType, device.Name, device.Runtime, device.UDID)
@@ -320,6 +319,7 @@ func (a *App) runSimulatorInternalTestBuild(ctx context.Context, cancel context.
 		finish("failed", err.Error())
 		return
 	}
+	if err := validateResultEnvironment(profile, result); err != nil { finish("failed", err.Error()); return }
 	if result.Status != "succeeded" || result.Platform != "ios" || result.Lane != "ios-simulator" {
 		finish("failed", "Simulator 结果必须是 succeeded + ios + ios-simulator")
 		return
