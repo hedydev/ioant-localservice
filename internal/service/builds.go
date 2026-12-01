@@ -39,6 +39,7 @@ type ReleaseProfile struct {
 	Channel            string `json:"channel"`
 	Variant            string `json:"variant"`
 	Lane               string `json:"lane,omitempty"`
+	Environment        string `json:"environment,omitempty"`
 	ResultContract     string `json:"result_contract,omitempty"`
 	AppleTeamID                 string `json:"apple_team_id,omitempty"`
 	TestFlightURL               string `json:"testflight_url,omitempty"`
@@ -72,6 +73,7 @@ type BuildJob struct {
 	Title         string       `json:"title,omitempty"`
 	Platform      string       `json:"platform,omitempty"`
 	Lane          string       `json:"lane,omitempty"`
+	Environment   string       `json:"environment,omitempty"`
 	ReleaseVariant      string `json:"release_variant,omitempty"`
 	ReleaseChannel      string `json:"release_channel,omitempty"`
 	ReleaseArchitecture string `json:"release_architecture,omitempty"`
@@ -112,6 +114,7 @@ type BuildResult struct {
 	Architecture      string `json:"architecture"`
 	BundleID          string `json:"bundle_id,omitempty"`
 	Distribution      string `json:"distribution"`
+	Environment       string `json:"environment,omitempty"`
 	SHA256            string `json:"sha256,omitempty"`
 	Archive           string `json:"archive,omitempty"`
 	SubmissionResult  string `json:"submission_result,omitempty"`
@@ -306,11 +309,11 @@ func normalizeReleaseProfile(p ReleaseProfile) (ReleaseProfile, error) {
 		return p, fmt.Errorf("平台、架构或渠道无效")
 	}
 	if !slugRE.MatchString(p.Variant) { return p, fmt.Errorf("variant 必须是小写字母、数字或连字符") }
-	if p.Platform == "ios" && !oneOf(p.Lane, "ios-adhoc", "ios-testflight") {
-		return p, fmt.Errorf("iOS lane 必须是 ios-adhoc 或 ios-testflight")
+	if p.Platform == "ios" && !oneOf(p.Lane, "ios-adhoc", "ios-testflight", "ios-appstore", "ios-simulator") {
+		return p, fmt.Errorf("iOS lane 必须是 ios-adhoc、ios-testflight、ios-appstore 或 ios-simulator")
 	}
-	if p.Platform == "macos" && !oneOf(p.Lane, "macos-test", "macos-release") {
-		return p, fmt.Errorf("macOS lane 必须是 macos-test 或 macos-release")
+	if p.Platform == "macos" && !oneOf(p.Lane, "macos-test", "macos-release", "macos-appstore") {
+		return p, fmt.Errorf("macOS lane 必须是 macos-test、macos-release 或 macos-appstore")
 	}
 	if p.ResultContract != "" && p.ResultContract != "ils-result-v1" {
 		return p, fmt.Errorf("result_contract 仅支持 ils-result-v1")
@@ -376,7 +379,7 @@ func normalizeReleaseProfile(p ReleaseProfile) (ReleaseProfile, error) {
 	if len(p.VersionCommand) > 8192 || len(p.BuildNumberCommand) > 8192 || len(p.Notes) > 16000 {
 		return p, fmt.Errorf("Profile 字段过长")
 	}
-	return p, nil
+	return normalizeProfileEnvironment(p)
 }
 func (a *App) listReleaseProfiles(project string) ([]ReleaseProfile, error) {
 	paths, e := filepath.Glob(filepath.Join(a.data, "release-profiles", project, "*.json"))
@@ -540,6 +543,7 @@ func (a *App) startBuild(w http.ResponseWriter, r *http.Request) {
 		if e != nil { fail(w, 404, "ILS Release Profile 不存在"); return }
 		p, e = normalizeReleaseProfile(p)
 		if e != nil { fail(w, 409, e.Error()); return }
+		if isStoreCandidateLane(p.Lane) { fail(w, 409, "App Store 候选包只能使用当前本地构建入口"); return }
 		profile = &p; mode, title = "profile", p.Name
 	} else {
 		if !releaseScriptRE.MatchString(input.Script) { fail(w, 400, "请选择已识别的发布脚本"); return }
@@ -800,6 +804,10 @@ func fileSHA256(path string) (string, error) {
 }
 
 func validateContractResult(profile ReleaseProfile, result BuildResult, output string) (string, error) {
+	if err := validateResultEnvironment(profile, result); err != nil { return "", err }
+	if isStoreCandidateLane(profile.Lane) && (result.Distribution != "app-store-connect" || result.SubmissionResult != "" || result.BundleID == "" || result.SHA256 == "") {
+		return "", fmt.Errorf("App Store 候选包必须提供 app-store-connect、bundle_id、SHA-256 且不能是上传结果")
+	}
 	if result.Platform != profile.Platform || result.Architecture != profile.Architecture || result.Lane != profile.Lane {
 		return "", fmt.Errorf("ils-result.json 与 Profile 的 platform / architecture / lane 不一致")
 	}
@@ -829,6 +837,7 @@ func validateContractResult(profile ReleaseProfile, result BuildResult, output s
 		return "", e
 	}
 	ext := strings.ToLower(filepath.Ext(artifact))
+	if isStoreCandidateLane(profile.Lane) && profile.Platform == "macos" && ext != ".pkg" { return "", fmt.Errorf("Mac App Store 候选产物必须是 PKG") }
 	if (profile.Platform == "ios" && ext != ".ipa") || (profile.Platform == "macos" && !oneOf(ext, ".dmg", ".pkg", ".zip")) {
 		return "", fmt.Errorf("ils-result.json 产物类型与平台不匹配")
 	}
