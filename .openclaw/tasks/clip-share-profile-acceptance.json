@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Explicit Clip Share profile live acceptance, one necessary create at most",
+  "steps": [
+    {
+      "name": "clip_share_profile_acceptance",
+      "runtime": "python",
+      "script": "scripts/accept-clip-share-profile.py",
+      "timeoutSeconds": 300
+    }
+  ],
+  "artifacts": []
+}
