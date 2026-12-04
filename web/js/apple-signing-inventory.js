@@ -1,4 +1,5 @@
 import {$,state,api,escapeHTML,confirmAction,notice} from './core.js';
+import {mountProfileBatch} from './apple-profile-batch.js';
 
 const matchLabels={matched:'本机有效签名身份匹配',no_local_identity:'未找到本机签名身份',team_mismatch:'Team 不匹配',expired_or_not_yet_valid:'证书不在有效期',unknown:'未确认'};
 const validityLabels={valid:'有效',expiring:'30 天内到期',expired:'已过期',unknown:'有效期未知'};
@@ -49,21 +50,22 @@ export function mountSigningInventory(grid){
  const root=card.querySelector('[data-signing-results]');
  const filter=card.querySelector('[data-signing-filter]');
  const form=card.querySelector('[data-profile-prepare]');
+ const batch=mountProfileBatch(card);
  let data=null,generation=0,busy=false;
- function setBusy(value){busy=value;button.disabled=value;filter.disabled=value;form.querySelectorAll('select,button').forEach(e=>e.disabled=value);root.querySelectorAll('button').forEach(e=>e.disabled=value);}
+ function setBusy(value){busy=value;batch.setOuterBusy(value);button.disabled=value;filter.disabled=value;form.querySelectorAll('select,button').forEach(e=>e.disabled=value);root.querySelectorAll('button').forEach(e=>e.disabled=value);}
  async function refresh(){
-  if(!state.admin||busy)return;
+  if(!state.admin||busy||batch.isBusy())return;
   const current=++generation;
-  setBusy(true);data=null;form.hidden=true;root.textContent='正在查询 Apple 签名资产及本机 Profile…';
+  setBusy(true);batch.clear();data=null;form.hidden=true;root.textContent='正在查询 Apple 签名资产及本机 Profile…';
   try{
    const result=await api('/api/apple-signing/inventory',{timeoutMs:95000});
    if(current!==generation||!state.admin)return;
-   data=result;renderInventory(root,data,filter.value);fillPrepare(card,data);
+   data=result;renderInventory(root,data,filter.value);fillPrepare(card,data);batch.load(data);
   }catch(error){if(current===generation&&state.admin)root.textContent=error.message;}
   finally{if(current===generation)setBusy(false);}
  }
  async function mutate(path,payload){
-  if(!state.admin||busy)return;
+  if(!state.admin||busy||batch.isBusy())return;
   const current=++generation;
   setBusy(true);
   try{
@@ -79,7 +81,7 @@ export function mountSigningInventory(grid){
  button.addEventListener('click',refresh);
  form.elements.profile_type.addEventListener('change',()=>{if(data&&!busy)fillPrepare(card,data);});
  form.addEventListener('submit',async event=>{
-  event.preventDefault();if(!data||busy||!state.admin)return;
+  event.preventDefault();if(!data||busy||batch.isBusy()||!state.admin)return;
   const payload={team_id:data.team_id,profile_type:form.elements.profile_type.value,bundle_resource_id:form.elements.bundle_resource_id.value,certificate_id:form.elements.certificate_id.value,confirm_create:true};
   const bundle=data.identifiers.assets.find(a=>a.id===payload.bundle_resource_id),cert=data.certificates.assets.find(a=>a.id===payload.certificate_id);
   if(!bundle||!cert)return;
@@ -88,11 +90,11 @@ export function mountSigningInventory(grid){
  });
  root.addEventListener('click',async event=>{
   const target=event.target.closest('[data-profile-install]');
-  if(!target||!data||busy||!state.admin)return;
+  if(!target||!data||busy||batch.isBusy()||!state.admin)return;
   const profile=data.profiles.assets.find(a=>a.id===target.dataset.profileInstall);
   if(!profile)return;
   const current=generation,team=data.team_id;
   if(await confirmAction({title:'安装描述文件',message:profile.name,detail:'下载到本机 Xcode Profile 目录，不覆盖不同内容或修改 Apple 后台。',confirmLabel:'安装'})&&current===generation)await mutate('/api/apple-signing/profiles/'+encodeURIComponent(profile.id)+'/install',{team_id:team});
  });
- window.addEventListener('admin-cleared',()=>{generation++;data=null;filter.value='';form.hidden=true;setBusy(false);root.textContent='点击查询，检查当前 Team API Key 的 Provisioning 读取权限。';});
+ window.addEventListener('admin-cleared',()=>{generation++;batch.clear();data=null;filter.value='';form.hidden=true;setBusy(false);root.textContent='点击查询，检查当前 Team API Key 的 Provisioning 读取权限。';});
 }

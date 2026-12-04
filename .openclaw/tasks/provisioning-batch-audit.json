@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Live read-only Apple mixed-platform batch preview",
+  "steps": [
+    {
+      "name": "profile_batch_preview",
+      "runtime": "python",
+      "script": "scripts/audit-provisioning-batch.py",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
