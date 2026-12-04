@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Signing inventory live read-only audit",
+  "steps": [
+    {
+      "name": "signing_inventory_audit",
+      "runtime": "python",
+      "script": "scripts/audit-signing-inventory.py",
+      "timeoutSeconds": 120
+    }
+  ],
+  "artifacts": []
+}

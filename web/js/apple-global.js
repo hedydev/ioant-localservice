@@ -1,5 +1,6 @@
 import {$,state} from './core.js';
 import {activateView} from './navigation.js';
+import {mountSigningInventory} from './apple-signing-inventory.js';
 
 function ensureAppleNavigation(){
  const nav=$('#global-services-nav');
@@ -54,6 +55,7 @@ export function initAppleGlobal(){
  ensureAppleNavigation();
  ensureAppleShell();
  relocateGlobalConfiguration();
+ mountSigningInventory($('#apple-global-grid'));
  syncSelection();
 
  window.addEventListener('view-changed',()=>{
