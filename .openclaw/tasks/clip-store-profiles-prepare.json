@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "title": "Prepare four remaining Clip App Store profiles via confirmed ILS batch",
+  "steps": [
+    {
+      "name": "clip_remaining_profiles",
+      "runtime": "python",
+      "script": "scripts/prepare-clip-store-profiles.py",
+      "timeoutSeconds": 600
+    },
+    {
+      "name": "clip_store_assets_readback",
+      "runtime": "python",
+      "script": "scripts/audit-clip-store-signing.py",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
