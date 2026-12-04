@@ -29,3 +29,26 @@ Stage 4: read-only Bundle ID Capabilities lookup and project-declared App Store/
 Stage 5: explicitly declared App Store/TestFlight release profiles now run the read-only signing gate within the build job preflight, before the project build script and portable Node preparation. A missing declaration is logged as skipped (legacy compatibility). Invalid declarations or failed/unverified target checks stop that build. For store candidate exports, preflight restricts cloud certificate matching to the exact local signing identity supplied to the script. This is not automatic Apple mutation or actual archive validation. Capability relationship queries omit unsupported limit. Existing preparation actions remain explicitly confirmed.
 
 Stage 6A: GET /api/projects/{project}/signing-preparation/{profile} produces a read-only project-specific plan, ready/install/create/blocked, using the selected distribution identity. Creation is only suggested for a declared Target with capabilities verified, no matching cloud profile and unambiguous certificate. Existing entitlement mismatches and unknown relationships block automatic suggestions. Plan digest binds declarations, identity and Apple key. No execution is performed by this endpoint; project-scoped confirmed apply and post-creation entitlement validation remain separate. Cloud absence does not imply absence of locally managed Xcode profiles.
+
+## Certificate API for product automation
+
+POST /api/apple-signing/certificates/prepare (administrator Bearer token)
+accepts team_id, certificate_type (DEVELOPMENT, DISTRIBUTION,
+MAC_INSTALLER_DISTRIBUTION), confirm_create (default false). With false it
+only checks/reuses an exact valid cloud/local certificate, or reports
+confirmation_required/recovery_available. With true it reuses first or
+creates a local RSA-2048 CSR, exclusively persists the pending private key
+under the protected ILS data directory, and sends only CSR to Apple. A pending
+request is never automatically re-POSTed; recovery matches the actual public
+key from cloud inventory. On matching Team/type/key/validity, imports the
+identity to the current user's login keychain and verifies its fingerprint
+before deleting the pending key file. A cloud receipt or import failure does
+not imply a usable identity. No revocation, trust-setting change, global ACL
+change or key export. For installer certificates checks basic identity policy;
+actual productsign still requires separate verification. Keychain prompts,
+Apple role/quota and uncertain requests may require manual intervention.
+Do not copy pending private key files or include them in logs/backups shared
+outside the Mac. A pending request with no matching cloud certificate requires
+manual reconciliation, not deletion/retry. Existing Profile APIs remain
+POST /api/apple-signing/profiles/prepare and /api/apple-signing/profile-batch/{mode}.
+Apple reference: https://developer.apple.com/documentation/appstoreconnectapi/post-v1-certificates

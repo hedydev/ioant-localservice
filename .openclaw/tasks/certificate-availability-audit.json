@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Live Apple certificate reuse and availability (no Apple writes)",
+  "steps": [
+    {
+      "name": "certificate_availability",
+      "runtime": "python",
+      "script": "scripts/audit-certificate-availability.py",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
