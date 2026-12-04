@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"sync"
 	"time"
@@ -43,6 +44,7 @@ type signingAsset struct {
 	BundleResourceID string `json:"bundle_resource_id,omitempty"`
 	CertificateIDs []string `json:"certificate_ids,omitempty"`
 	LocalMatch string `json:"local_match,omitempty"`
+	LocalInstall string `json:"local_install,omitempty"`
 }
 type signingAssetSection struct {
 	Assets []signingAsset `json:"assets"`
@@ -54,6 +56,7 @@ type signingInventory struct {
 	KeyType string `json:"key_type,omitempty"`
 	CheckedAt time.Time `json:"checked_at"`
 	LocalError string `json:"local_error,omitempty"`
+	LocalProfiles localProvisioningInventory `json:"local_profiles"`
 	Identifiers signingAssetSection `json:"identifiers"`
 	Certificates signingAssetSection `json:"certificates"`
 	Profiles signingAssetSection `json:"profiles"`
@@ -202,5 +205,17 @@ func (a *App) appleSigningInventory(w http.ResponseWriter,r *http.Request) {
 	localCancel()
 	result:=collectSigningInventory(ctx,cfg,binding.TeamID,ids,localErr==nil,ascGET,time.Now().UTC())
 	if localErr!=nil { result.LocalError=localErr.Error() }
+	home,homeErr:=os.UserHomeDir()
+	found:=map[string]bool{}
+	if homeErr!=nil {result.LocalProfiles=localProvisioningInventory{Error:"无法确定本机用户目录"}} else {
+		scanCtx,scanCancel:=context.WithTimeout(ctx,18*time.Second)
+		found,result.LocalProfiles=scanLocalProvisioning(scanCtx,home,binding.TeamID,time.Now())
+		scanCancel()
+	}
+	for i:=range result.Profiles.Assets{
+		p:=&result.Profiles.Assets[i]
+		p.LocalInstall="unknown"
+		if found[strings.ToUpper(p.UUID)] {p.LocalInstall="installed"} else if result.LocalProfiles.Complete {p.LocalInstall="not_installed"}
+	}
 	respond(w,http.StatusOK,result)
 }

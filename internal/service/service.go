@@ -82,6 +82,7 @@ type App struct {
 	token          string
 	state          state
 	static         fs.FS
+	provisioningMu sync.Mutex
 	signingMu      sync.Mutex
 	signingBusy    bool
 	enrollmentMu   sync.Mutex
@@ -248,6 +249,8 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("POST /api/local/select-folder", a.selectFolder)
 	mux.HandleFunc("GET /api/local/apple-signing-teams", a.appleSigningTeams)
 	mux.HandleFunc("GET /api/apple-signing/inventory", a.appleSigningInventory)
+	mux.HandleFunc("POST /api/apple-signing/profiles/{profile}/install", a.appleProvisioningInstall)
+	mux.HandleFunc("POST /api/apple-signing/profiles/prepare", a.appleProvisioningPrepare)
 	mux.HandleFunc("POST /api/local/select-app-store-connect-key", a.selectAppStoreConnectKey)
 	mux.HandleFunc("GET /api/app-store-connect/config", a.appStoreConnectConfig)
 	mux.HandleFunc("POST /api/app-store-connect/config", a.appStoreConnectConfig)
