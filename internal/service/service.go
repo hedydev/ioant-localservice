@@ -252,6 +252,7 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /api/apple-signing/bundles/{bundle}/capabilities", a.appleSigningCapabilities)
 	mux.HandleFunc("GET /api/projects/{project}/signing-requirements", a.projectSigningManifest)
 	mux.HandleFunc("GET /api/projects/{project}/signing-preflight/{profile}", a.projectSigningPreflight)
+	mux.HandleFunc("GET /api/projects/{project}/signing-preparation/{profile}", a.projectSigningPreparation)
 	mux.HandleFunc("POST /api/apple-signing/profiles/{profile}/install", a.appleProvisioningInstall)
 	mux.HandleFunc("POST /api/apple-signing/profiles/prepare", a.appleProvisioningPrepare)
 	mux.HandleFunc("POST /api/apple-signing/profile-batch/{mode}", a.appleProvisioningBatch)

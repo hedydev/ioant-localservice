@@ -173,6 +173,7 @@ type signingTargetCheck struct{
  Target string `json:"target"`
  BundleID string `json:"bundle_id"`
  Status string `json:"status"`
+ Reason string `json:"reason,omitempty"`
  MissingCapabilities []string `json:"missing_capabilities"`
  MissingEntitlements []string `json:"missing_entitlements"`
  ProfileID string `json:"profile_id,omitempty"`
@@ -197,7 +198,7 @@ func checkSigningTarget(ctx context.Context,cfg AppStoreConnectConfig,team,kind 
   if p.Type!=kind||p.BundleResourceID!=bundle.ID||p.State!="ACTIVE"||!oneOf(p.Validity,"valid","expiring"){continue}
   if len(p.CertificateIDs)==1&&certs[p.CertificateIDs[0]]{candidates=append(candidates,p)}
  }
- if len(candidates)==0{out.Status="needs_attention";out.Message="未找到云端有效 Profile 与本机发行签名身份组合；Xcode 本地自动管理的 Profile 未作此项推断";return out}
+ if len(candidates)==0{out.Reason="no_matching_profile";out.Status="needs_attention";out.Message="未找到云端有效 Profile 与本机发行签名身份组合；Xcode 本地自动管理的 Profile 未作此项推断";return out}
  sort.Slice(candidates,func(i,j int)bool{li,lj:=installed[strings.ToUpper(candidates[i].UUID)],installed[strings.ToUpper(candidates[j].UUID)];if li!=lj{return li};if candidates[i].Expiration!=candidates[j].Expiration{return candidates[i].Expiration>candidates[j].Expiration};return candidates[i].ID<candidates[j].ID})
  for i,p:=range candidates{
   if i>=4{out.Message="候选 Profile 超过本轮检查上限";return out}
