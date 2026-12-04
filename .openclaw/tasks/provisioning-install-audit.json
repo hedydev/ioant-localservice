@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Live profile inventory and existing-file idempotence (no Apple writes)",
+  "steps": [
+    {
+      "name": "profile_stage2_live",
+      "runtime": "python",
+      "script": "scripts/audit-provisioning-install.py",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
