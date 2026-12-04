@@ -31,6 +31,7 @@ func TestProjectSigningCapabilitiesPagination(t *testing.T){
  calls:=0
  get:=func(_ context.Context,_ AppStoreConnectConfig,path string,q url.Values,target any)error{
   if path!="/v1/bundleIds/test/bundleIdCapabilities"{t.Fatal(path)}
+  if q.Get("limit")!=""{t.Fatal("capability relationship rejects limit")}
   calls++
   raw:=`{"data":[{"type":"bundleIdCapabilities","id":"a","attributes":{"capabilityType":"ICLOUD"}}],"links":{"next":"https://api.appstoreconnect.apple.com/v1/bundleIds/test/bundleIdCapabilities?cursor=next"}}`
   if calls==2{raw=`{"data":[{"type":"bundleIdCapabilities","id":"b","attributes":{"capabilityType":"APP_GROUPS"}}]}`}

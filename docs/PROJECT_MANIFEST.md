@@ -151,7 +151,7 @@ List each extension explicitly. Arrays require literal string membership; boolea
 and strings must match; no wildcard expansion, unresolved Xcode variables,
 nested objects or secret values. Use empty capabilities and entitlements only
 when no additional provisioning-managed requirements are needed. This is an
-opt-in, read-only declaration; old manifests continue building unchanged.
+opt-in, read-only declaration; old manifests continue building unchanged when no requirement applies. For declared App Store/TestFlight profiles ILS runs this check before the project build script and stops on missing or unverified requirements. Store candidates check the chosen local signing identity. Prepare missing profiles explicitly in Apple Developer before retrying.
 ILS checks live Apple capabilities, eligible cloud Profiles and local signing
 identity matches, reads CMS Entitlements, compares exact declared values, and
 checks for local profile UUID. A pass is not a signed archive verification,

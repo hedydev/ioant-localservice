@@ -409,6 +409,7 @@ func (a *App) runLocalCheckoutBuild(ctx context.Context, cancel context.CancelFu
 		job.Message = event.Message
 		_ = a.writeBuild(job)
 	}}
+	var selectedSigning *codeSigningIdentity
 	if profile != nil {
 		env = append(env,
 			"ILS_PLATFORM="+profile.Platform,
@@ -424,11 +425,25 @@ func (a *App) runLocalCheckoutBuild(ctx context.Context, cancel context.CancelFu
 		if isStoreCandidateLane(profile.Lane) {
 			signing, signingErr := resolveStoreCandidateSigning(ctx, *profile)
 			if signingErr != nil { finish("failed", signingErr.Error()); return }
+			selectedSigning = &signing
 			env = append(storeCandidateEnv(env), "ILS_APPLE_SIGNING_IDENTITY="+signing.Identity)
 			fmt.Fprintln(log, "App Store candidate: export only; no ILS publication or Apple upload")
 		}
 		if profile.Lane == "ios-testflight" {
 			env = append(env, a.appStoreConnectBuildEnv()...)
+		}
+	}
+	if profile != nil && signingProfileTypeForLane(profile.Lane) != "" {
+		job.Stage = "preflight"
+		job.StageState = "running"
+		job.Message = "正在检查项目声明的 Apple 签名需求"
+		_ = a.writeBuild(job)
+		if gateErr := runDeclaredSigningGate(ctx, source.Path, job.ProjectID, *profile, selectedSigning, log, a.evaluateProjectSigning); gateErr != nil {
+			job.StageState = "failed"
+			job.Message = gateErr.Error()
+			fmt.Fprintf(log, "ERROR: %s\n", gateErr.Error())
+			finish("failed", gateErr.Error())
+			return
 		}
 	}
 	if profile != nil {

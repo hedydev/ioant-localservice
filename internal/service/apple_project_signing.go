@@ -81,7 +81,10 @@ func projectSigningRequirements(raw []byte,project string)([]signingProjectRequi
 }
 func (a *App) readProjectSigningRequirements(project string)([]signingProjectRequirement,error){
  source,err:=a.readSource(project);if err!=nil{return nil,fmt.Errorf("项目未配置本地 checkout")}
- root,err:=filepath.EvalSymlinks(source.Path);if err!=nil{return nil,fmt.Errorf("项目 checkout 不可访问")}
+ return signingRequirementsFromCheckout(source.Path,project)
+}
+func signingRequirementsFromCheckout(checkout,project string)([]signingProjectRequirement,error){
+ root,err:=filepath.EvalSymlinks(checkout);if err!=nil{return nil,fmt.Errorf("项目 checkout 不可访问")}
  path:=filepath.Join(root,".ils","project.json")
  resolved,err:=filepath.EvalSymlinks(path)
  if os.IsNotExist(err){return []signingProjectRequirement{},nil}
@@ -103,7 +106,7 @@ func (a *App) projectSigningManifest(w http.ResponseWriter,r *http.Request){
 func listSigningCapabilities(ctx context.Context,cfg AppStoreConnectConfig,id string,get signingAssetGetter)([]string,error){
  if !provisioningResourceRE.MatchString(id){return nil,fmt.Errorf("Bundle 资源 ID 无效")}
  path:="/v1/bundleIds/"+id+"/bundleIdCapabilities"
- resources,err:=signingAssetList(ctx,cfg,get,path,url.Values{"limit":{"50"},"fields[bundleIdCapabilities]":{"capabilityType"}})
+ resources,err:=signingAssetList(ctx,cfg,get,path,url.Values{"fields[bundleIdCapabilities]":{"capabilityType"}})
  if err!=nil{return nil,err}
  found:=map[string]bool{}
  for _,r:=range resources{
@@ -210,24 +213,51 @@ func checkSigningTarget(ctx context.Context,cfg AppStoreConnectConfig,team,kind 
  }
  out.Status="needs_attention";out.Message="候选 Profile 未覆盖全部声明的 Entitlements";return out
 }
+type projectSigningReport struct{
+ ProfileID string `json:"profile_id"`
+ TeamID string `json:"team_id"`
+ Targets []signingTargetCheck `json:"targets"`
+ Scope string `json:"scope"`
+}
+func requirementForProfile(requirements []signingProjectRequirement,profile ReleaseProfile)(*signingProjectRequirement,error){
+ for i:=range requirements{
+  if requirements[i].ProfileID!=profile.ID{continue}
+  if signingProfileTypeForLane(profile.Lane)!=requirements[i].ProfileType{return nil,fmt.Errorf("Release Profile 与项目签名声明的类型不一致")}
+  return &requirements[i],nil
+ }
+ return nil,nil
+}
+func (a *App) evaluateProjectSigning(ctx context.Context,profile ReleaseProfile,req signingProjectRequirement,selected *codeSigningIdentity)(projectSigningReport,error){
+ report:=projectSigningReport{ProfileID:profile.ID,Scope:"declared_requirements_only",Targets:[]signingTargetCheck{}}
+ team,err:=normalizeAppleTeamID(profile.AppleTeamID);if err!=nil{return report,fmt.Errorf("请先配置 Release Profile 的 Apple Team")}
+ report.TeamID=team
+ cfg,err:=provisioningConfig(a,team);if err!=nil{return report,err}
+ ctx,cancel:=context.WithTimeout(ctx,100*time.Second);defer cancel()
+ localCtx,localCancel:=context.WithTimeout(ctx,8*time.Second);ids,err:=loadCodeSigningIdentities(localCtx);localCancel()
+ if err!=nil{return report,err}
+ // For candidate builds use precisely the identity supplied to the script.
+ if selected!=nil{
+  matched:=[]codeSigningIdentity{}
+  for _,id:=range ids{if id.TeamID==team&&strings.EqualFold(id.Hash,selected.Hash){matched=append(matched,id)}}
+  if len(matched)==0{return report,fmt.Errorf("选定的发行签名身份已不可用")}
+  ids=matched
+ }
+ inv:=collectSigningInventory(ctx,cfg,team,ids,true,ascGET,time.Now().UTC())
+ installed:=map[string]bool{};scanComplete:=false
+ if home,e:=os.UserHomeDir();e==nil{scanCtx,scanCancel:=context.WithTimeout(ctx,18*time.Second);var local localProvisioningInventory;installed,local=scanLocalProvisioning(scanCtx,home,team,time.Now());scanCancel();scanComplete=local.Complete}
+ for _,target:=range req.Targets{report.Targets=append(report.Targets,checkSigningTarget(ctx,cfg,team,req.ProfileType,target,inv,installed,scanComplete,listSigningCapabilities,profileEntitlementsFromApple))}
+ return report,nil
+}
 func (a *App) projectSigningPreflight(w http.ResponseWriter,r *http.Request){
  if !a.authorized(w,r){return}
  project,profileID:=r.PathValue("project"),r.PathValue("profile")
  requirements,err:=a.readProjectSigningRequirements(project);if err!=nil{fail(w,409,err.Error());return}
- var req *signingProjectRequirement
- for i:=range requirements{if requirements[i].ProfileID==profileID{req=&requirements[i];break}}
- if req==nil{fail(w,409,"该 Release Profile 未声明签名需求；不能推断已具备权限");return}
  profile,err:=a.readReleaseProfile(project,profileID)
- if err!=nil||profile.ID!=profileID||signingProfileTypeForLane(profile.Lane)!=req.ProfileType{fail(w,409,"请先同步并配置匹配的 ILS Release Profile");return}
- team,err:=normalizeAppleTeamID(profile.AppleTeamID);if err!=nil{fail(w,409,"请先配置 Release Profile 的 Apple Team");return}
- cfg,err:=provisioningConfig(a,team);if err!=nil{fail(w,409,err.Error());return}
- ctx,cancel:=context.WithTimeout(r.Context(),100*time.Second);defer cancel()
- localCtx,localCancel:=context.WithTimeout(ctx,8*time.Second);ids,err:=loadCodeSigningIdentities(localCtx);localCancel()
+ if err!=nil||profile.ID!=profileID{fail(w,409,"请先同步并配置匹配的 ILS Release Profile");return}
+ req,err:=requirementForProfile(requirements,profile)
  if err!=nil{fail(w,409,err.Error());return}
- inv:=collectSigningInventory(ctx,cfg,team,ids,true,ascGET,time.Now().UTC())
- installed:=map[string]bool{};scanComplete:=false
- if home,e:=os.UserHomeDir();e==nil{scanCtx,scanCancel:=context.WithTimeout(ctx,18*time.Second);var local localProvisioningInventory;installed,local=scanLocalProvisioning(scanCtx,home,team,time.Now());scanCancel();scanComplete=local.Complete}
- rows:=[]signingTargetCheck{}
- for _,target:=range req.Targets{rows=append(rows,checkSigningTarget(ctx,cfg,team,req.ProfileType,target,inv,installed,scanComplete,listSigningCapabilities,profileEntitlementsFromApple))}
- respond(w,200,map[string]any{"profile_id":profileID,"team_id":team,"targets":rows,"scope":"declared_requirements_only"})
+ if req==nil{fail(w,409,"该 Release Profile 未声明签名需求；不能推断已具备权限");return}
+ report,err:=a.evaluateProjectSigning(r.Context(),profile,*req,nil)
+ if err!=nil{fail(w,409,err.Error());return}
+ respond(w,200,report)
 }
