@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Live read-only Apple capabilities and project signing declaration check",
+  "steps": [
+    {
+      "name": "project_signing_audit",
+      "runtime": "python",
+      "script": "scripts/audit-project-signing.py",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}

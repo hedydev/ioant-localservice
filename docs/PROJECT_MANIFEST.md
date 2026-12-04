@@ -113,3 +113,49 @@ As of 2026-10-19:
 - Free Master (`hedydev/ioant-freemaster`): Apple Development-signed `macos-test` only, via `.ils/project.json` + `scripts/ils-build-macos.sh`. The DMG is created without a Finder mount. Real Mac build still needs acceptance; see the Free Master repository's `docs/ILS_MACOS_INTERNAL_TEST.md`.
 - ioant-Clip (`hedydev/ioant-Clip`): registered on the Mac-local ILS under ID `ioant-clip` (2026-11-30) with `macos-test`, `ios-simulator`, and `ios-adhoc` profiles. The repository uses extension-enabled XcodeGen packaging, Apple Development DMG and signed registered-device IPA; see Clip `docs/ILS-BUILD.md`. Offline contract checks and the importer passed, but physical IPA/DMG acceptance and Production CloudKit/TestFlight release gates remain pending.
 - Sowhat remains the first end-to-end validated reference integration; its existing local profiles continue to work independently of this importer.
+
+
+## Optional signing requirements (read-only preflight)
+
+Add the top-level signing_requirements array, keyed by the existing Release
+Profile ID. For this stage only ios-appstore, ios-testflight and macos-appstore
+lanes are accepted. The project owns the exact Target list, explicit Bundle IDs,
+Apple Capability types and resolved literal provisioning entitlement requirements.
+For example (fragment, not a complete manifest):
+
+```json
+{
+  "signing_requirements": [
+    {
+      "profile_id": "ios-appstore",
+      "profile_type": "IOS_APP_STORE",
+      "targets": [
+        {
+          "target": "MainApp",
+          "bundle_id": "com.example.app",
+          "capabilities": ["ICLOUD", "APP_GROUPS"],
+          "entitlements": {
+            "com.apple.developer.icloud-container-identifiers": ["iCloud.com.example.app"],
+            "com.apple.security.application-groups": ["group.com.example.app"],
+            "com.apple.developer.icloud-container-environment": "Production",
+            "get-task-allow": false
+          }
+        }
+      ]
+    }
+  ]
+}
+```
+
+List each extension explicitly. Arrays require literal string membership; booleans
+and strings must match; no wildcard expansion, unresolved Xcode variables,
+nested objects or secret values. Use empty capabilities and entitlements only
+when no additional provisioning-managed requirements are needed. This is an
+opt-in, read-only declaration; old manifests continue building unchanged.
+ILS checks live Apple capabilities, eligible cloud Profiles and local signing
+identity matches, reads CMS Entitlements, compares exact declared values, and
+checks for local profile UUID. A pass is not a signed archive verification,
+not full entitlement coverage, not a check of actual CloudKit deployment or
+Apple capability setting associations. Local-only Xcode profiles and legacy
+App ID prefixes are conservatively unverified. No script execution, project
+file mutation or Apple asset write is performed. 

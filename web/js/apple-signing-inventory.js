@@ -9,8 +9,9 @@ const bundleCompatible=(type,bundle)=>!bundle.identifier?.includes('*')&&(type==
 function assetRow(a,kind){
  const secondary=[a.identifier||a.bundle_id||a.bundle_resource_id,a.platform,a.type,a.state].filter(Boolean).join(' · ');
  const details=[a.expiration?('到期 '+a.expiration.slice(0,10)):'',validityLabels[a.validity],matchLabels[a.local_match],installLabels[a.local_install]].filter(Boolean).join(' · ');
+ const capability=kind==='identifiers'?'<button type="button" class="quiet" data-capability-id="'+escapeHTML(a.id)+'">查看 Capabilities</button><div data-capability-result class="meta"></div>':'';
  const install=kind==='profiles'&&a.state==='ACTIVE'&&['valid','expiring'].includes(a.validity)&&/^(IOS_APP_|MAC_APP_|MAC_CATALYST_APP_)/.test(a.type||'')?'<button type="button" class="quiet" data-profile-install="'+escapeHTML(a.id)+'">'+(a.local_install==='installed'?'验证并安装':'下载并安装')+'</button>':'';
- return '<div class="release"><strong>'+escapeHTML(a.name||a.id)+'</strong><div class="meta">'+escapeHTML(secondary)+'</div>'+(details?'<div class="meta">'+escapeHTML(details)+'</div>':'')+install+'</div>';
+ return '<div class="release"><strong>'+escapeHTML(a.name||a.id)+'</strong><div class="meta">'+escapeHTML(secondary)+'</div>'+(details?'<div class="meta">'+escapeHTML(details)+'</div>':'')+install+capability+'</div>';
 }
 function renderInventory(root,data,filter=''){
  const terms=filter.trim().toLowerCase();
@@ -89,6 +90,15 @@ export function mountSigningInventory(grid){
   if(await confirmAction({title:'准备 App Store Profile',message:bundle.identifier+' · '+payload.profile_type,detail:'证书：'+cert.name+'（'+cert.id+'）。优先复用有效 Profile，仅缺失时创建；不会删除现有资产。',confirmLabel:'确认准备'})&&current===generation)await mutate('/api/apple-signing/profiles/prepare',payload);
  });
  root.addEventListener('click',async event=>{
+  const capability=event.target.closest('[data-capability-id]');
+  if(capability&&state.admin&&!busy&&!batch.isBusy()){
+   const epoch=generation,output=capability.parentElement.querySelector('[data-capability-result]');
+   capability.disabled=true;output.textContent='查询中…';
+   try{const result=await api('/api/apple-signing/bundles/'+encodeURIComponent(capability.dataset.capabilityId)+'/capabilities',{timeoutMs:35000});if(epoch===generation&&state.admin)output.textContent=result.capabilities.join(' · ')||'未返回已启用 Capability';}
+   catch(e){if(epoch===generation&&state.admin)output.textContent=e.message;}
+   finally{if(epoch===generation)capability.disabled=false;}
+   return;
+  }
   const target=event.target.closest('[data-profile-install]');
   if(!target||!data||busy||batch.isBusy()||!state.admin)return;
   const profile=data.profiles.assets.find(a=>a.id===target.dataset.profileInstall);
