@@ -1,7 +1,6 @@
 package service
 
 import (
- "bytes"
  "context"
  "crypto/rand"
  "crypto/rsa"
