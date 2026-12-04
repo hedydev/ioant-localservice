@@ -52,3 +52,5 @@ outside the Mac. A pending request with no matching cloud certificate requires
 manual reconciliation, not deletion/retry. Existing Profile APIs remain
 POST /api/apple-signing/profiles/prepare and /api/apple-signing/profile-batch/{mode}.
 Apple reference: https://developer.apple.com/documentation/appstoreconnectapi/post-v1-certificates
+
+2026-12-04: project entitlement coverage recognizes Apple TN2415's scalar `*` profile authorization only for a concrete singleton `["CloudKit"]` iCloud services declaration. This does not expand other wildcard fields or authorize wildcard signed app entitlements. Clip's actual macOS and iOS Store profiles demonstrated this form; exact App Group, container and Production checks remain mandatory.

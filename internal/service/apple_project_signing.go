@@ -144,7 +144,15 @@ func entitlementCovers(actual,required any)bool{
 }
 func missingEntitlements(actual,required map[string]any)[]string{
  missing:=[]string{}
- for k,v:=range required{if !entitlementCovers(actual[k],v){missing=append(missing,k)}};sort.Strings(missing);return missing
+ for k,v:=range required{
+  // Apple TN2415 documents the scalar "*" for iCloud services in a
+  // provisioning profile. Recognize that form only for concrete CloudKit.
+  // This is profile authorization, not a signed application's entitlement.
+  if k=="com.apple.developer.icloud-services" && actual[k]=="*"{
+   if requested,ok:=v.([]any);ok&&len(requested)==1&&requested[0]=="CloudKit"{continue}
+  }
+  if !entitlementCovers(actual[k],v){missing=append(missing,k)}
+ };sort.Strings(missing);return missing
 }
 func profileEntitlementsFromApple(ctx context.Context,cfg AppStoreConnectConfig,team string,p signingAsset)(map[string]any,error){
  if !provisioningResourceRE.MatchString(p.ID)||!provisioningUUIDRE.MatchString(p.UUID){return nil,fmt.Errorf("Profile 资源标识无效")}

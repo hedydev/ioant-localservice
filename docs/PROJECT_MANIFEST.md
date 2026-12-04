@@ -159,3 +159,5 @@ not full entitlement coverage, not a check of actual CloudKit deployment or
 Apple capability setting associations. Local-only Xcode profiles and legacy
 App ID prefixes are conservatively unverified. No script execution, project
 file mutation or Apple asset write is performed. 
+
+The sole wildcard exception in provisioning entitlement coverage is Apple's scalar `*` for `com.apple.developer.icloud-services` when the declared requirement is exactly `["CloudKit"]`. All other fields remain literal; the signed app must claim concrete services.

@@ -45,7 +45,7 @@ def match(p,bundle,platform):
     if not any(hashlib.sha1(der).hexdigest().upper() in hashes for der in p.get("DeveloperCertificates",[])):return False
     if bundle=="com.ioant.clip":
         env=e.get("com.apple.developer.icloud-container-environment")
-        return "iCloud.com.ioant.clip" in e.get("com.apple.developer.icloud-container-identifiers",[]) and "CloudKit" in e.get("com.apple.developer.icloud-services",[]) and (env=="Production" or isinstance(env,list) and "Production" in env)
+        return "iCloud.com.ioant.clip" in e.get("com.apple.developer.icloud-container-identifiers",[]) and (e.get("com.apple.developer.icloud-services")=="*" or isinstance(e.get("com.apple.developer.icloud-services"),list) and "CloudKit" in e["com.apple.developer.icloud-services"]) and (env=="Production" or isinstance(env,list) and "Production" in env)
     return not any(k.startswith("com.apple.developer.icloud-") for k in e)
 rows=[]
 for platform,kind,platforms in (("ios","IOS_APP_STORE",("IOS","UNIVERSAL")),("macos","MAC_APP_STORE",("MAC_OS","UNIVERSAL"))):

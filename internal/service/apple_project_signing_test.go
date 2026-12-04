@@ -27,6 +27,20 @@ func TestProjectSigningEntitlementsLiteralCoverage(t *testing.T){
  required["wild"]="group.a";required["debug"]=true;required["absent"]=false
  if missing:=missingEntitlements(actual,required);strings.Join(missing,",")!="absent,debug,wild"{t.Fatal(missing)}
 }
+func TestProjectSigningCloudKitProfileWildcard(t *testing.T){
+ const key="com.apple.developer.icloud-services"
+ const container="com.apple.developer.icloud-container-identifiers"
+ actual:=map[string]any{key:"*",container:[]any{"iCloud.example"}}
+ required:=map[string]any{key:[]any{"CloudKit"},container:[]any{"iCloud.example"}}
+ if missing:=missingEntitlements(actual,required);len(missing)!=0{t.Fatal(missing)}
+ for _,invalid:=range []any{nil,[]any{"*"},"CloudKit",[]any{"CloudDocuments"},"CloudKit*"}{
+  if missing:=missingEntitlements(map[string]any{key:invalid},map[string]any{key:[]any{"CloudKit"}});len(missing)!=1{t.Fatal(invalid,missing)}
+ }
+ for _,invalid:=range []any{[]any{"CloudDocuments"},[]any{"CloudKit","CloudDocuments"},"CloudKit",[]any{"*"}}{
+  if missing:=missingEntitlements(actual,map[string]any{key:invalid});len(missing)!=1{t.Fatal(invalid,missing)}
+ }
+ if missing:=missingEntitlements(map[string]any{container:"*"},map[string]any{container:[]any{"iCloud.example"}});len(missing)!=1{t.Fatal(missing)}
+}
 func TestProjectSigningCapabilitiesPagination(t *testing.T){
  calls:=0
  get:=func(_ context.Context,_ AppStoreConnectConfig,path string,q url.Values,target any)error{
