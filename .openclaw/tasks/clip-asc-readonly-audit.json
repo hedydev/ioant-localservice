@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only exact Clip App Store Connect app, version and non-consumable product audit",
+  "steps": [
+    {
+      "name": "clip_asc_readonly",
+      "runtime": "bash",
+      "script": "scripts/audit-clip-asc-readonly.sh",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
