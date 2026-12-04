@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only Clip store signing asset acceptance",
+  "steps": [
+    {
+      "name": "clip_store_assets",
+      "runtime": "python",
+      "script": "scripts/audit-clip-store-signing.py",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
