@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Apply exact reviewed Clip App Store draft metadata plan, verify each write, never submit",
+  "steps": [
+    {
+      "name": "clip_asc_draft_apply",
+      "runtime": "bash",
+      "script": "scripts/apply-clip-asc-reviewed-draft-20261205.sh",
+      "timeoutSeconds": 300
+    }
+  ],
+  "artifacts": []
+}
