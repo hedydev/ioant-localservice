@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Apply owner-approved exact USD 5.80 Clip lifetime draft pricing only if no prior schedule; verify readback",
+  "steps": [
+    {
+      "name": "clip_pro_exact_price",
+      "runtime": "bash",
+      "script": "scripts/apply-clip-pro-exact-price.sh",
+      "timeoutSeconds": 150
+    }
+  ],
+  "artifacts": []
+}
