@@ -1,0 +1,25 @@
+{
+  "schemaVersion": 1,
+  "title": "Full ILS regression, guarded local service restart and live private Clip profile verification",
+  "steps": [
+    {
+      "name": "ils_full_regression",
+      "runtime": "bash",
+      "script": "scripts/validate-store-candidate.sh",
+      "timeoutSeconds": 300
+    },
+    {
+      "name": "restart_ils",
+      "runtime": "python",
+      "script": "scripts/restart-local-ils.py",
+      "timeoutSeconds": 180
+    },
+    {
+      "name": "verify_live_clip_profiles",
+      "runtime": "python",
+      "script": "scripts/verify-live-clip-store-profiles.py",
+      "timeoutSeconds": 90
+    }
+  ],
+  "artifacts": []
+}
