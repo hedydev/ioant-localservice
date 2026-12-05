@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"time"
 	"path/filepath"
 	"strings"
 )
@@ -84,7 +85,7 @@ func storeCandidateEnv(env []string) []string {
 	for _, item := range env {
 		key, _, _ := strings.Cut(item, "=")
 		if key == "ILS_TOKEN_FILE" || key == "LOCALSERVICE_TOKEN_FILE" ||
-			key == "ILS_PUBLISH_MODE" || key == "ILS_APPLE_SIGNING_IDENTITY" || key=="CLIP_PRIVATE_COMMERCE_VALIDATION" || strings.HasPrefix(key, "ILS_ASC_") {
+			key == "ILS_PUBLISH_MODE" || key == "ILS_APPLE_SIGNING_IDENTITY" || key=="ILS_APPLE_SIGNING_FINGERPRINT" || key=="CLIP_PRIVATE_COMMERCE_VALIDATION" || strings.HasPrefix(key, "ILS_ASC_") {
 			continue
 		}
 		out = append(out, item)
@@ -117,4 +118,49 @@ func readProfileBuildResult(p ReleaseProfile,output string)(BuildResult,error){
  if err!=nil{return BuildResult{},err}
  if err=validateCommerceReceipt(p,r);err!=nil{return BuildResult{},err}
  return r,nil
+}
+
+ // Select a single identity covering every declared target. Never infer success
+ // from the first distribution certificate or combine profiles across certificates.
+func selectDeclaredStoreCandidateSigning(ctx context.Context, p ReleaseProfile, req signingProjectRequirement, ids []codeSigningIdentity, evaluate projectSigningEvaluator)(codeSigningIdentity,error){
+ if !appleTeamIDRE.MatchString(p.AppleTeamID){return codeSigningIdentity{},fmt.Errorf("App Store 候选包必须明确选择 Apple Team")}
+ eligible:=[]codeSigningIdentity{}
+ seen:=map[string]bool{}
+ for _,id:=range ids{
+  if id.TeamID!=p.AppleTeamID||seen[strings.ToUpper(id.Hash)]{continue}
+  if !strings.HasPrefix(id.Identity,"Apple Distribution:")&&!(p.Platform=="macos"&&strings.HasPrefix(id.Identity,"3rd Party Mac Developer Application:")){continue}
+  if len(id.Hash)!=40{continue}
+  seen[strings.ToUpper(id.Hash)]=true
+  eligible=append(eligible,id)
+ }
+ if len(eligible)==0||len(eligible)>8{return codeSigningIdentity{},fmt.Errorf("发行证书不存在或候选数量过多")}
+ var matches []codeSigningIdentity
+ for _,id:=range eligible{
+  report,err:=evaluate(ctx,p,req,&id)
+  if err!=nil{return codeSigningIdentity{},fmt.Errorf("发行证书匹配检查未完成：%w",err)}
+  if len(report.Targets)!=len(req.Targets){return codeSigningIdentity{},fmt.Errorf("发行证书匹配结果不完整")}
+  passed:=true
+  for i,row:=range report.Targets{
+   if row.BundleID!=req.Targets[i].BundleID||row.Target!=req.Targets[i].Target{return codeSigningIdentity{},fmt.Errorf("签名目标不一致")}
+   if row.Status=="unverified"||row.Status==""{return codeSigningIdentity{},fmt.Errorf("发行证书目标无法核实：%s",row.BundleID)}
+   if row.Status!="declared_checks_passed"{passed=false}
+  }
+  if passed{matches=append(matches,id)}
+ }
+ if len(matches)!=1{return codeSigningIdentity{},fmt.Errorf("需要唯一覆盖全部 Target 的已安装发行证书；匹配数=%d",len(matches))}
+ return matches[0],nil
+}
+func (a *App) resolveDeclaredStoreCandidateSigning(ctx context.Context,checkout,project string,p ReleaseProfile)(codeSigningIdentity,error){
+ reqs,err:=signingRequirementsFromCheckout(checkout,project)
+ if err!=nil{return codeSigningIdentity{},err}
+ req,err:=requirementForProfile(reqs,p)
+ if err!=nil{return codeSigningIdentity{},err}
+ if req==nil{
+  if isStoreCommerceProfile(p){return codeSigningIdentity{},fmt.Errorf("私有内购验收必须声明全部签名目标")}
+  return resolveStoreCandidateSigning(ctx,p)
+ }
+ ctx,cancel:=context.WithTimeout(ctx,150*time.Second);defer cancel()
+ ids,err:=loadCodeSigningIdentities(ctx)
+ if err!=nil{return codeSigningIdentity{},err}
+ return selectDeclaredStoreCandidateSigning(ctx,p,*req,ids,a.evaluateProjectSigning)
 }

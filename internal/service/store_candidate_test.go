@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/http/httptest"
@@ -122,4 +123,20 @@ func TestStoreCandidatePrivateCommerceReceipt(t *testing.T){
  if err:=atomicJSON(filepath.Join(out,"ils-result.json"),r);err!=nil{t.Fatal(err)}
  if _,err:=readProfileBuildResult(p,out);err==nil{t.Fatal("dual result accepted")}
  if _,err:=readBuildResult(out);err==nil{t.Fatal("ordinary parser accepted private receipt")}
+}
+
+func TestStoreCandidateDeclaredIdentitySelection(t *testing.T){
+ team:="ABCDEFGHIJ"
+ p:=ReleaseProfile{AppleTeamID:team,Platform:"ios"}
+ a,b:=strings.Repeat("A",40),strings.Repeat("B",40)
+ ids:=[]codeSigningIdentity{{TeamID:team,Identity:"Apple Distribution: Same",Hash:a},{TeamID:team,Identity:"Apple Distribution: Same",Hash:b}}
+ req:=signingProjectRequirement{Targets:[]signingTargetRequirement{{Target:"App",BundleID:"com.example.app"},{Target:"Share",BundleID:"com.example.app.share"}}}
+ evaluator:=func(allowBoth,unknown bool)projectSigningEvaluator{return func(_ context.Context,_ ReleaseProfile,_ signingProjectRequirement,id *codeSigningIdentity)(projectSigningReport,error){
+  rows:=[]signingTargetCheck{}
+  for i,x:=range req.Targets{status:="declared_checks_passed";if id.Hash==a&&!allowBoth&&i==1{status="needs_attention";if unknown{status="unverified"}}
+  rows=append(rows,signingTargetCheck{Target:x.Target,BundleID:x.BundleID,Status:status})}
+  return projectSigningReport{Targets:rows},nil
+ }}
+ got,err:=selectDeclaredStoreCandidateSigning(context.Background(),p,req,ids,evaluator(false,false));if err!=nil||got.Hash!=b{t.Fatal(got,err)}
+ for _,mode:=range [][2]bool{{true,false},{false,true}}{if _,err:=selectDeclaredStoreCandidateSigning(context.Background(),p,req,ids,evaluator(mode[0],mode[1]));err==nil{t.Fatal("ambiguous or unverifiable selection accepted")}}
 }

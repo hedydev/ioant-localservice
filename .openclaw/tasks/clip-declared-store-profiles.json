@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only declared Clip Store profiles and exact all-target certificate verification",
+  "steps": [
+    {
+      "name": "declared_store_profile_gate",
+      "runtime": "bash",
+      "script": "scripts/validate-clip-declared-store-profiles.sh",
+      "timeoutSeconds": 410
+    }
+  ],
+  "artifacts": []
+}

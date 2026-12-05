@@ -423,10 +423,10 @@ func (a *App) runLocalCheckoutBuild(ctx context.Context, cancel context.CancelFu
 			env = append(env, "ILS_APPLE_TEAM_ID="+profile.AppleTeamID)
 		}
 		if isStoreCandidateLane(profile.Lane) {
-			signing, signingErr := resolveStoreCandidateSigning(ctx, *profile)
+			signing, signingErr := a.resolveDeclaredStoreCandidateSigning(ctx, source.Path, job.ProjectID, *profile)
 			if signingErr != nil { finish("failed", signingErr.Error()); return }
 			selectedSigning = &signing
-			env = append(storeCandidateEnv(env), "ILS_APPLE_SIGNING_IDENTITY="+signing.Identity)
+			env = append(storeCandidateEnv(env), "ILS_APPLE_SIGNING_IDENTITY="+signing.Identity, "ILS_APPLE_SIGNING_FINGERPRINT="+signing.Hash)
 			fmt.Fprintln(log, "App Store candidate: export only; no ILS publication or Apple upload")
 		}
 		if profile.Lane == "ios-testflight" {
