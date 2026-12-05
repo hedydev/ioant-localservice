@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Set approved Clip Pro storefronts excluding China mainland and read app availability",
+  "steps": [
+    {
+      "name": "clip_territory_availability",
+      "runtime": "bash",
+      "script": "scripts/apply-clip-territory-availability.sh",
+      "timeoutSeconds": 150
+    }
+  ],
+  "artifacts": []
+}
