@@ -97,6 +97,14 @@ func TestClipASCReadOnlyAudit(t *testing.T) {
         if json.Unmarshal(item.Attributes,&row)!=nil || item.ID=="" { t.Fatal("invalid app info resource") }
         localized:=get("/v1/appInfos/"+url.PathEscape(item.ID)+"/appInfoLocalizations",url.Values{"limit":{"50"}})
         inspectLocalizations("CLIP_APP_INFO_LOCALIZATION",row.State,localized,[]string{"name","subtitle","privacyPolicyUrl","privacyChoicesUrl"})
+        // Read current questionnaire, never modify its answers.
+        var age ascSingleResponse
+        if err:=ascGET(ctx,cfg,"/v1/appInfos/"+url.PathEscape(item.ID)+"/ageRatingDeclaration",nil,&age);err!=nil{t.Fatal("age questionnaire GET failed; no mutation")}
+        if age.Data.Type!="ageRatingDeclarations"||age.Data.ID==""{t.Fatal("invalid age declaration resource")}
+        var answers map[string]json.RawMessage
+        if json.Unmarshal(age.Data.Attributes,&answers)!=nil{t.Fatal("invalid age attributes")}
+        emit("CLIP_AGE_DECLARATION",answers)
+        fmt.Println("CLIP_AGE_READONLY_COMPLETE")
     }
     purchases:=get(path+"/inAppPurchasesV2",url.Values{"fields[inAppPurchases]":{"productId,inAppPurchaseType,state"},"limit":{"100"}})
     count:=0
