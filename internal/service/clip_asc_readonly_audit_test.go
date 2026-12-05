@@ -65,6 +65,39 @@ func TestClipASCReadOnlyAudit(t *testing.T) {
         emit("CLIP_STORE_VERSION",row)
     }
     emit("CLIP_VERSION_LIST_COMPLETE",versions.Links.Next=="")
+    if versions.Links.Next!="" { t.Fatal("incomplete version list") }
+    // Inventory field presence only. Do not print previously entered text or URLs.
+    inspectLocalizations:=func(label, scope string, rows list, keys []string) {
+        if rows.Links.Next!="" { t.Fatal("incomplete localization list") }
+        for _, item:=range rows.Data {
+            var values map[string]json.RawMessage
+            if json.Unmarshal(item.Attributes,&values)!=nil { t.Fatal("localization decode failed") }
+            var locale string
+            if json.Unmarshal(values["locale"],&locale)!=nil || locale=="" { t.Fatal("missing locale") }
+            present:=map[string]bool{}
+            for _, key:=range keys {
+                var v string
+                present[key]=json.Unmarshal(values[key],&v)==nil && v!=""
+            }
+            emit(label,map[string]any{"scope":scope,"locale":locale,"populated":present})
+        }
+        emit("CLIP_LOCALIZATION_COUNT",map[string]any{"scope":scope,"count":len(rows.Data)})
+    }
+    for _, item:=range versions.Data {
+        var row struct { Platform string `json:"platform"`; Version string `json:"versionString"`; State string `json:"appStoreState"` }
+        if json.Unmarshal(item.Attributes,&row)!=nil || item.ID=="" { t.Fatal("invalid version resource") }
+        if row.Platform!="IOS" && row.Platform!="MAC_OS" { continue }
+        localized:=get("/v1/appStoreVersions/"+url.PathEscape(item.ID)+"/appStoreVersionLocalizations",url.Values{"limit":{"50"}})
+        inspectLocalizations("CLIP_VERSION_LOCALIZATION",row.Platform+" "+row.Version+" "+row.State,localized,[]string{"description","keywords","promotionalText","supportUrl","marketingUrl"})
+    }
+    infos:=get(path+"/appInfos",url.Values{"limit":{"50"}})
+    if infos.Links.Next!="" { t.Fatal("incomplete app info list") }
+    for _, item:=range infos.Data {
+        var row struct { State string `json:"appStoreState"` }
+        if json.Unmarshal(item.Attributes,&row)!=nil || item.ID=="" { t.Fatal("invalid app info resource") }
+        localized:=get("/v1/appInfos/"+url.PathEscape(item.ID)+"/appInfoLocalizations",url.Values{"limit":{"50"}})
+        inspectLocalizations("CLIP_APP_INFO_LOCALIZATION",row.State,localized,[]string{"name","subtitle","privacyPolicyUrl","privacyChoicesUrl"})
+    }
     purchases:=get(path+"/inAppPurchasesV2",url.Values{"fields[inAppPurchases]":{"productId,inAppPurchaseType,state"},"limit":{"100"}})
     count:=0
     for _, item:=range purchases.Data {
