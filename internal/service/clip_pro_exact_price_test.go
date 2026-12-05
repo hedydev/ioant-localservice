@@ -16,7 +16,7 @@ import(
 )
 
 func TestClipProExactPrice(t *testing.T){
- if os.Getenv("ILS_CLIP_PRO_EXACT_PRICE")!="1"{t.Skip("explicit owner-approved USD 5.80 task")}
+ if os.Getenv("ILS_CLIP_PRO_EXACT_PRICE")!="1"{t.Skip("explicit owner-approved USD 5.79 task")}
  root,e:=filepath.Abs("../..");if e!=nil{t.Fatal(e)}
  a:=&App{data:filepath.Join(root,".localservice")}
  cfg,e:=a.readAppStoreConnectConfig();if e!=nil{t.Fatal("ASC configuration unavailable")}
@@ -54,12 +54,12 @@ func TestClipProExactPrice(t *testing.T){
  for _,r:=range points.Data{
   s,_:=r.Attributes["customerPrice"].(string);n,e:=strconv.ParseFloat(s,64)
   if e==nil&&n>=5&&n<=6.5{fmt.Println("CLIP_NEARBY_USD_PRICE",s)}
-  if s!="5.80"&&s!="5.8"{continue}
+  if s!="5.79"{continue}
   var l ascLinkage;if json.Unmarshal(r.Relationships["territory"].Data,&l)!=nil||l.Type!="territories"||l.ID!="USA"||r.Type!="inAppPurchasePricePoints"||point!=""{t.Fatal("price point ambiguity")}
   point=r.ID
  }
- if point==""{fmt.Println("CLIP_EXACT_USD_580_NOT_AVAILABLE no writes");return}
- fmt.Println("CLIP_EXACT_USD_580_AVAILABLE")
+ if point==""{fmt.Println("CLIP_EXACT_USD_579_NOT_AVAILABLE no writes");return}
+ fmt.Println("CLIP_EXACT_USD_579_AVAILABLE")
  // Never replace an existing schedule. Verify all manual prices and base territory.
  verify:=func()bool{
   var schedule single
@@ -76,7 +76,7 @@ func TestClipProExactPrice(t *testing.T){
   row:=prices.Data[0]
   var l ascLinkage
   if json.Unmarshal(row.Relationships["inAppPurchasePricePoint"].Data,&l)!=nil||l.ID!=point||l.Type!="inAppPurchasePricePoints"||row.Attributes["endDate"]!=nil{t.Fatal("existing schedule differs; do not overwrite")}
-  for _,r:=range prices.Included{if r.ID==point&&r.Type=="inAppPurchasePricePoints"&&(r.Attributes["customerPrice"]=="5.80"||r.Attributes["customerPrice"]=="5.8"){fmt.Println("CLIP_PRO_USD_580_VERIFIED");return true}}
+  for _,r:=range prices.Included{if r.ID==point&&r.Type=="inAppPurchasePricePoints"&&r.Attributes["customerPrice"]=="5.79"{fmt.Println("CLIP_PRO_USD_579_VERIFIED");return true}}
   t.Fatal("price point amount not verified");return false
  }
  if verify(){return}
@@ -85,7 +85,7 @@ func TestClipProExactPrice(t *testing.T){
  if get("/v1/inAppPurchasePriceSchedules/"+url.PathEscape(id),nil,&direct)!=404{t.Fatal("schedule absence not independently confirmed")}
  if os.Getenv("ILS_CLIP_PRO_PRICE_APPLY")!="1"{fmt.Println("CLIP_PRICE_PLAN_READY no writes");return}
  link:=func(kind,id string)map[string]any{return map[string]any{"data":map[string]string{"type":kind,"id":id}}}
- inlineID:="${clip-price-580}"
+ inlineID:="${clip-price-579}"
  body:=map[string]any{"data":map[string]any{"type":"inAppPurchasePriceSchedules","relationships":map[string]any{"inAppPurchase":link("inAppPurchases",id),"baseTerritory":link("territories","USA"),"manualPrices":map[string]any{"data":[]map[string]string{{"type":"inAppPurchasePrices","id":inlineID}}}}},"included":[]map[string]any{{"type":"inAppPurchasePrices","id":inlineID,"attributes":map[string]any{"startDate":nil},"relationships":map[string]any{"inAppPurchaseV2":link("inAppPurchases",id),"inAppPurchasePricePoint":link("inAppPurchasePricePoints",point)}}}}
  var made single
  fmt.Println("CLIP_PRO_PRICE_WRITE_BEGIN")

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Apply owner-approved exact USD 5.80 Clip lifetime draft pricing only if no prior schedule; verify readback",
+  "title": "Apply owner-approved exact USD 5.79 Clip lifetime draft pricing only if no prior schedule; verify readback",
   "steps": [
     {
       "name": "clip_pro_exact_price",
