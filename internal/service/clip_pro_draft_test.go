@@ -45,6 +45,7 @@ func TestClipProDraft(t *testing.T) {
     fmt.Printf("CLIP_PRO_EXISTING_COUNT %d\n",len(existing))
     id:=""
     if len(existing)==1{id=existing[0].ID}else{
+        if os.Getenv("ILS_CLIP_PRO_LOCALIZE")=="1"{t.Fatal("localization requires existing verified product")}
         body:=map[string]any{"data":map[string]any{"type":"inAppPurchases","attributes":map[string]string{"name":"Clip Pro Lifetime","productId":product,"inAppPurchaseType":"NON_CONSUMABLE","reviewNote":"One-time Pro unlock for unlimited local clips, custom tags, favorite and important markers, and optional iCloud sync. Restore eligible purchases with StoreKit. Cloud sync is separately enabled by the user."},"relationships":map[string]any{"app":map[string]any{"data":map[string]string{"type":"apps","id":app.Data.ID}}}}}
         fmt.Println("CLIP_PRO_CREATE_DRAFT_BEGIN")
         var created ascSingleResponse
@@ -58,4 +59,58 @@ func TestClipProDraft(t *testing.T) {
     raw,_:=json.Marshal(x)
     fmt.Printf("CLIP_PRO_DRAFT_VERIFIED %s\n",raw)
     fmt.Println("NO_PRICE_OR_AVAILABILITY_OR_SUBMISSION_WRITES")
+    if os.Getenv("ILS_CLIP_PRO_LOCALIZE")!="1" {return}
+    // Version-based API: create only one missing editable version, and fill
+    // missing locales. No overwrite of existing text and no review submission.
+    versionPath:="/v2/inAppPurchases/"+url.PathEscape(id)+"/versions"
+    versions:=get(versionPath,url.Values{"limit":{"50"}})
+    type versionAttrs struct { State string `json:"state"` }
+    checkVersion:=func(r ascResource) {
+        var a versionAttrs
+        if r.Type!="inAppPurchaseVersions"||r.ID==""||json.Unmarshal(r.Attributes,&a)!=nil||a.State!="PREPARE_FOR_SUBMISSION"{t.Fatal("expected one editable purchase version")}
+    }
+    if len(versions)>1{t.Fatal("multiple purchase versions; manual review required")}
+    if len(versions)==0{
+        var made ascSingleResponse
+        fmt.Println("CLIP_PRO_VERSION_CREATE_BEGIN")
+        body:=map[string]any{"data":map[string]any{"type":"inAppPurchaseVersions","relationships":map[string]any{"inAppPurchase":map[string]any{"data":map[string]string{"type":"inAppPurchases","id":id}}}}}
+        if ascPOST(ctx,cfg,"/v1/inAppPurchaseVersions",body,&made)!=nil{t.Fatal("purchase draft version create unconfirmed; reconcile first")}
+        checkVersion(made.Data)
+        versions=get(versionPath,url.Values{"limit":{"50"}})
+        if len(versions)!=1||versions[0].ID!=made.Data.ID{t.Fatal("version relationship not verified")}
+    }
+    checkVersion(versions[0])
+    versionID:=versions[0].ID
+    lp:="/v1/inAppPurchaseVersions/"+url.PathEscape(versionID)+"/localizations"
+    type localeCopy struct { Locale string `json:"locale"`; Name string `json:"name"`; Description string `json:"description"` }
+    desired:=[]localeCopy{
+        {"en-US","Clip Pro Lifetime","Unlimited clips, tags and optional iCloud."},
+        {"zh-Hans","Clip Pro 永久版","无限剪藏、自定义标签及可选 iCloud 同步。"},
+        {"zh-Hant","Clip Pro 永久版","無限剪藏、自訂標籤及選用 iCloud 同步。"},
+        {"ja","Clip Pro 買い切り版","無制限のクリップとタグ、任意のiCloud同期。"},
+        {"ko","Clip Pro 영구 이용권","무제한 클립과 태그, 선택적 iCloud 동기화."},
+    }
+    readLocales:=func()map[string]localeCopy{
+        out:=map[string]localeCopy{}
+        for _,r:=range get(lp,url.Values{"limit":{"50"}}){var x localeCopy;if r.Type!="inAppPurchaseLocalizations"||r.ID==""||json.Unmarshal(r.Attributes,&x)!=nil||x.Locale==""||out[x.Locale].Locale!=""{t.Fatal("localization inventory invalid")};out[x.Locale]=x}
+        return out
+    }
+    current:=readLocales()
+    for _,want:=range desired{
+        if len([]rune(want.Name))<2||len([]rune(want.Name))>30||len([]rune(want.Description))>45{t.Fatal("copy limit exceeded")}
+        if existing,ok:=current[want.Locale];ok&&existing!=want{t.Fatal("existing purchase localization differs; no overwrite")}
+    }
+    for _,want:=range desired{
+        if _,ok:=current[want.Locale];ok{continue}
+        var made ascSingleResponse
+        body:=map[string]any{"data":map[string]any{"type":"inAppPurchaseLocalizations","attributes":want,"relationships":map[string]any{"version":map[string]any{"data":map[string]string{"type":"inAppPurchaseVersions","id":versionID}}}}}
+        fmt.Printf("CLIP_PRO_LOCALIZE_BEGIN %s\n",want.Locale)
+        if ascPOST(ctx,cfg,"/v2/inAppPurchaseLocalizations",body,&made)!=nil{t.Fatal("localization create unconfirmed; reconcile before repeating")}
+        var check ascSingleResponse;var saved localeCopy
+        if made.Data.Type!="inAppPurchaseLocalizations"||made.Data.ID==""||ascGET(ctx,cfg,"/v2/inAppPurchaseLocalizations/"+url.PathEscape(made.Data.ID),nil,&check)!=nil||check.Data.ID!=made.Data.ID||json.Unmarshal(check.Data.Attributes,&saved)!=nil||saved!=want{t.Fatal("localization readback failed")}
+        fmt.Printf("CLIP_PRO_LOCALIZE_VERIFIED %s\n",want.Locale)
+    }
+    current=readLocales()
+    for _,want:=range desired{if current[want.Locale]!=want{t.Fatal("final locale verification failed")}}
+    fmt.Println("CLIP_PRO_FIVE_LOCALES_VERIFIED no_price_or_submission_writes")
 }

@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Fill missing five-language Pro purchase draft localizations via version-based API",
+  "steps": [
+    {
+      "name": "clip_pro_localize",
+      "runtime": "bash",
+      "script": "scripts/localize-clip-pro-draft.sh",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
