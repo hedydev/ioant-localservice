@@ -95,3 +95,31 @@ func TestStoreCandidateNotPublicDownload(t *testing.T) {
 	}
 	if len(a.internalTestRecords("clip"))!=0{t.Fatal("candidate appeared in public history")}
 }
+
+func TestStoreCandidatePrivateCommerceReceipt(t *testing.T){
+ out:=t.TempDir()
+ artifact:=filepath.Join(out,"candidate.pkg")
+ if err:=os.WriteFile(artifact,[]byte("fixture"),0600);err!=nil{t.Fatal(err)}
+ hash,err:=fileSHA256(artifact);if err!=nil{t.Fatal(err)}
+ yes,no:=true,false
+ p:=ReleaseProfile{ID:"commerce",Name:"Private commerce",Platform:"macos",Architecture:"arm64",Lane:"macos-appstore",Environment:"Production",ResultContract:"ils-result-v1",Variant:"commerce-validation",BuildCommand:"bash scripts/build.sh"}
+ if _,err:=normalizeReleaseProfile(p);err!=nil{t.Fatal(err)}
+ bad:=p;bad.Lane="macos-test";bad.Environment="Development"
+ if _,err:=normalizeReleaseProfile(bad);err==nil{t.Fatal("commerce validation accepted in non-Store lane")}
+ r:=BuildResult{SchemaVersion:1,Lane:p.Lane,Platform:p.Platform,Architecture:p.Architecture,Environment:p.Environment,Status:"succeeded",Distribution:"app-store-connect",BundleID:"com.ioant.clip",Version:"1.0.0",Build:"490",Artifact:artifact,SHA256:hash,CommerceValidation:&yes,PublicationAllowed:&no,StoreProductID:"com.ioant.clip.pro.lifetime"}
+ name:=filepath.Join(out,"commerce-validation-result.json")
+ if err:=atomicJSON(name,r);err!=nil{t.Fatal(err)}
+ got,err:=readProfileBuildResult(p,out);if err!=nil{t.Fatal(err)}
+ if _,err:=validateContractResult(p,got,out);err!=nil{t.Fatal(err)}
+ ordinary:=p;ordinary.Variant="default"
+ if _,err:=validateContractResult(ordinary,r,out);err==nil{t.Fatal("ordinary profile accepted commerce receipt")}
+ for _,x:=range []BuildResult{
+  func()BuildResult{x:=r;x.PublicationAllowed=&yes;return x}(),
+  func()BuildResult{x:=r;x.PublicationAllowed=nil;return x}(),
+  func()BuildResult{x:=r;x.StoreProductID="";return x}(),
+  func()BuildResult{x:=r;x.CommerceValidation=nil;return x}(),
+ }{if _,err:=validateContractResult(p,x,out);err==nil{t.Fatal("unsafe commerce result accepted")}}
+ if err:=atomicJSON(filepath.Join(out,"ils-result.json"),r);err!=nil{t.Fatal(err)}
+ if _,err:=readProfileBuildResult(p,out);err==nil{t.Fatal("dual result accepted")}
+ if _,err:=readBuildResult(out);err==nil{t.Fatal("ordinary parser accepted private receipt")}
+}

@@ -3,6 +3,8 @@ package service
 import (
 	"context"
 	"fmt"
+	"os"
+	"path/filepath"
 	"strings"
 )
 
@@ -21,6 +23,9 @@ func normalizeProfileEnvironment(p ReleaseProfile) (ReleaseProfile, error) {
 	}
 	if p.Environment != "" && p.ResultContract != "ils-result-v1" {
 		return p, fmt.Errorf("显式运行环境必须使用 ils-result-v1")
+	}
+	if p.Variant=="commerce-validation" && (!isStoreCandidateLane(p.Lane)||p.Environment!="Production"||p.ResultContract!="ils-result-v1"){
+		return p,fmt.Errorf("内购验收只允许 Production App Store 私有导出")
 	}
 	if isStoreCandidateLane(p.Lane) {
 		if p.Environment != "Production" || p.ResultContract != "ils-result-v1" {
@@ -79,10 +84,37 @@ func storeCandidateEnv(env []string) []string {
 	for _, item := range env {
 		key, _, _ := strings.Cut(item, "=")
 		if key == "ILS_TOKEN_FILE" || key == "LOCALSERVICE_TOKEN_FILE" ||
-			key == "ILS_PUBLISH_MODE" || key == "ILS_APPLE_SIGNING_IDENTITY" || strings.HasPrefix(key, "ILS_ASC_") {
+			key == "ILS_PUBLISH_MODE" || key == "ILS_APPLE_SIGNING_IDENTITY" || key=="CLIP_PRIVATE_COMMERCE_VALIDATION" || strings.HasPrefix(key, "ILS_ASC_") {
 			continue
 		}
 		out = append(out, item)
 	}
 	return append(out, "ILS_PUBLISH_MODE=artifact-only")
+}
+
+// Explicit reserved variant consumes the separate private receipt only. Never
+// turn a commerce receipt into a normal ils-result.json or a published Release.
+func isStoreCommerceProfile(p ReleaseProfile)bool{
+ return isStoreCandidateLane(p.Lane)&&p.Variant=="commerce-validation"&&p.Environment=="Production"&&p.ResultContract=="ils-result-v1"
+}
+func hasCommerceReceiptFields(r BuildResult)bool{
+ return r.CommerceValidation!=nil||r.PublicationAllowed!=nil||r.StoreProductID!=""
+}
+func validateCommerceReceipt(p ReleaseProfile,r BuildResult)error{
+ if !isStoreCommerceProfile(p){
+  if hasCommerceReceiptFields(r){return fmt.Errorf("普通构建禁止私有内购验收结果")}
+  return nil
+ }
+ if r.CommerceValidation==nil||!*r.CommerceValidation||r.PublicationAllowed==nil||*r.PublicationAllowed||strings.TrimSpace(r.StoreProductID)==""{
+  return fmt.Errorf("私有内购验收结果缺少明确的禁止发布标记或商品 ID")
+ }
+ return nil
+}
+func readProfileBuildResult(p ReleaseProfile,output string)(BuildResult,error){
+ if !isStoreCommerceProfile(p){return readBuildResult(output)}
+ if _,err:=os.Lstat(filepath.Join(output,"ils-result.json"));!os.IsNotExist(err){return BuildResult{},fmt.Errorf("私有内购验收不允许同时存在普通 ils-result.json")}
+ r,err:=readNamedBuildResult(output,"commerce-validation-result.json")
+ if err!=nil{return BuildResult{},err}
+ if err=validateCommerceReceipt(p,r);err!=nil{return BuildResult{},err}
+ return r,nil
 }

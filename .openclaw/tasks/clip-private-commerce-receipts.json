@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Verify private commerce receipt handling and both existing Clip signed artifacts; no rebuild or publish",
+  "steps": [
+    {
+      "name": "private_commerce_receipts",
+      "runtime": "bash",
+      "script": "scripts/validate-clip-private-commerce-receipts.sh",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}

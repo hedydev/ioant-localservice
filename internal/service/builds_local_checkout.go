@@ -506,7 +506,7 @@ func (a *App) runLocalCheckoutBuild(ctx context.Context, cancel context.CancelFu
 			job.StageState = "running"
 			job.Progress = nil
 			_ = a.writeBuild(job)
-			result, resultErr := readBuildResult(output)
+			result, resultErr := readProfileBuildResult(*profile, output)
 			if resultErr != nil {
 				finish("failed", resultErr.Error())
 				return
@@ -526,6 +526,7 @@ func (a *App) runLocalCheckoutBuild(ctx context.Context, cancel context.CancelFu
 				job.StageState = "succeeded"
 				job.Progress = nil
 				job.Message = "App Store 候选包已导出；未上传 Apple，未创建公开 Release"
+				if isStoreCommerceProfile(*profile){job.Message = "私有内购验收包已导出；未上传 Apple，禁止公开发布"}
 				finish("succeeded", "")
 				return
 			}

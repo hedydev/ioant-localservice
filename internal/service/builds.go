@@ -118,6 +118,9 @@ type BuildResult struct {
 	SHA256            string `json:"sha256,omitempty"`
 	Archive           string `json:"archive,omitempty"`
 	SubmissionResult  string `json:"submission_result,omitempty"`
+	CommerceValidation *bool `json:"commerce_validation,omitempty"`
+	PublicationAllowed *bool `json:"publication_allowed,omitempty"`
+	StoreProductID string `json:"store_product_id,omitempty"`
 }
 
 var releaseScriptRE = regexp.MustCompile(`^(scripts/)?release[A-Za-z0-9_-]*\.sh$`)
@@ -744,8 +747,14 @@ func (l *eventLog) Write(p []byte) (int, error) {
 }
 
 func readBuildResult(output string) (BuildResult, error) {
+	result,err:=readNamedBuildResult(output,"ils-result.json")
+	if err==nil && hasCommerceReceiptFields(result){return BuildResult{},fmt.Errorf("私有内购验收结果不能作为普通构建结果")}
+	return result,err
+}
+
+func readNamedBuildResult(output,name string) (BuildResult,error) {
 	var result BuildResult
-	path := filepath.Join(output, "ils-result.json")
+	path := filepath.Join(output, name)
 	b, e := os.ReadFile(path)
 	if e != nil {
 		return result, fmt.Errorf("缺少 ILS_OUTPUT_DIR/ils-result.json")
@@ -806,6 +815,7 @@ func fileSHA256(path string) (string, error) {
 
 func validateContractResult(profile ReleaseProfile, result BuildResult, output string) (string, error) {
 	if err := validateResultEnvironment(profile, result); err != nil { return "", err }
+	if err := validateCommerceReceipt(profile,result); err != nil { return "",err }
 	if isStoreCandidateLane(profile.Lane) && (result.Distribution != "app-store-connect" || result.SubmissionResult != "" || result.BundleID == "" || result.SHA256 == "") {
 		return "", fmt.Errorf("App Store 候选包必须提供 app-store-connect、bundle_id、SHA-256 且不能是上传结果")
 	}
@@ -962,6 +972,8 @@ func (a *App) runBuild(ctx context.Context, cancel context.CancelFunc, j BuildJo
 		log.Flush()
 		finish("failed",buildFailureMessage(f.Name(),commandErr,ctx,label))
 	}
+	// The obsolete pull-and-publish runner must never process private Store lanes.
+	if profile!=nil && isStoreCandidateLane(profile.Lane){finish("failed","App Store 候选包必须使用本地 checkout 构建流程");return}
 	info,e:=inspectSource(source)
 	if e!=nil || info.Blocker!="" { finish("failed","执行前 Git 状态发生变化，请重新扫描"); return }
 	env:=append(os.Environ(),"GIT_TERMINAL_PROMPT=0")
