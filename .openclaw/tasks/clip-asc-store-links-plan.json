@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Plan verified public URL fields for five locales on both platforms",
+  "steps": [
+    {
+      "name": "clip_asc_links_plan",
+      "runtime": "bash",
+      "script": "scripts/plan-clip-asc-store-links.sh",
+      "timeoutSeconds": 300
+    }
+  ],
+  "artifacts": []
+}

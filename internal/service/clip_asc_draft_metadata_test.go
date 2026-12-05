@@ -190,7 +190,17 @@ func TestClipASCDraftMetadata(t *testing.T) {
                 }
             }
         }
-        // The public URLs were not verified. Deliberately leave them untouched.
+        // Link-only mode is opt-in after the independent public HTTPS receipt.
+        if os.Getenv("ILS_CLIP_STORE_LINKS")=="1" {
+            localize(infos[0],"appInfo","appInfoLocalizations","app info",func(l string)map[string]string{return map[string]string{"privacyPolicyUrl":"https://clip.ioant.com/privacy.html"}})
+            for _,v:=range versions {
+                localize(v,"appStoreVersion","appStoreVersionLocalizations",attrs(v)["platform"],func(l string)map[string]string{return map[string]string{"marketingUrl":"https://clip.ioant.com/","supportUrl":"https://clip.ioant.com/support.html"}})
+            }
+            // Never create a missing locale or change version in link-only mode.
+            for _,op:=range plan {if op.Method!="PATCH"||op.Type=="appStoreVersions"{t.Fatal("link-only requires existing matching versions/locales")}}
+            return plan
+        }
+        // The original copy operation does not touch URLs.
         localize(infos[0],"appInfo","appInfoLocalizations","app info",func(l string)map[string]string{return map[string]string{"name":m.Name,"subtitle":m.Localizations[l].Subtitle}})
         for _,v:=range versions {
             localize(v,"appStoreVersion","appStoreVersionLocalizations",attrs(v)["platform"],func(l string)map[string]string{
