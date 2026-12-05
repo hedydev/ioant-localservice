@@ -46,9 +46,18 @@ func TestClipASCReadOnlyAudit(t *testing.T) {
     if len(apps.Data)!=1 || apps.Links.Next!="" { t.Fatal("ambiguous app match") }
     app:=apps.Data[0]
     var attrs struct { BundleID string `json:"bundleId"`; Name string `json:"name"` }
-    if json.Unmarshal(app.Attributes,&attrs)!=nil || attrs.BundleID!="com.ioant.clip" || app.ID=="" { t.Fatal("app identity mismatch") }
-    emit("CLIP_APP",attrs)
+    if json.Unmarshal(app.Attributes,&attrs)!=nil || app.ID=="" || app.Type!="apps" { t.Fatal("invalid app resource") }
+    emit("CLIP_APP_LIST_EVIDENCE",map[string]any{"bundle_present":attrs.BundleID!="","bundle_matches":attrs.BundleID=="com.ioant.clip","name_matches":attrs.Name=="ioant-Clip","next_present":apps.Links.Next!=""})
+    if attrs.BundleID!="" && attrs.BundleID!="com.ioant.clip" { t.Fatal("app identity mismatch") }
     path:="/v1/apps/"+url.PathEscape(app.ID)
+    // Sparse fieldsets can omit attributes. Require independently fetched exact identity.
+    var detail ascSingleResponse
+    if err:=ascGET(ctx,cfg,path,nil,&detail); err!=nil { t.Fatal("exact app detail GET failed") }
+    var verified struct { BundleID string `json:"bundleId"`; Name string `json:"name"`; SKU string `json:"sku"`; PrimaryLocale string `json:"primaryLocale"` }
+    if json.Unmarshal(detail.Data.Attributes,&verified)!=nil || detail.Data.ID!=app.ID || detail.Data.Type!="apps" { t.Fatal("invalid app detail") }
+    emit("CLIP_APP_DETAIL_EVIDENCE",map[string]any{"bundle_present":verified.BundleID!="","bundle_matches":verified.BundleID=="com.ioant.clip","sku_matches":verified.SKU=="ioant-clip","name_matches":verified.Name=="ioant-Clip","primary_locale":verified.PrimaryLocale})
+    if verified.BundleID!="com.ioant.clip" { t.Fatal("exact app identity unverified") }
+    emit("CLIP_APP",verified)
     versions:=get(path+"/appStoreVersions",url.Values{"fields[appStoreVersions]":{"platform,versionString,appStoreState"},"limit":{"100"}})
     for _, item:=range versions.Data {
         var row struct { Platform string `json:"platform"`; Version string `json:"versionString"`; State string `json:"appStoreState"` }
