@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Apply exact reviewed URL-only plan and verify each update",
+  "steps": [
+    {
+      "name": "clip_store_links_apply",
+      "runtime": "bash",
+      "script": "scripts/apply-clip-asc-store-links-20261206.sh",
+      "timeoutSeconds": 300
+    }
+  ],
+  "artifacts": []
+}
