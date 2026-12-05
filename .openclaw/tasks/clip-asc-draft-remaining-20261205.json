@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Apply nine reconciled existing platform localization updates only",
+  "steps": [
+    {
+      "name": "clip_asc_draft_remaining",
+      "runtime": "bash",
+      "script": "scripts/apply-clip-asc-remaining-draft-20261205.sh",
+      "timeoutSeconds": 300
+    }
+  ],
+  "artifacts": []
+}
