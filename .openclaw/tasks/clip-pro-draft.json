@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Create or reuse exact Clip lifetime non-consumable draft and verify identity; no price or release",
+  "steps": [
+    {
+      "name": "clip_pro_draft",
+      "runtime": "bash",
+      "script": "scripts/create-clip-pro-draft.sh",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
