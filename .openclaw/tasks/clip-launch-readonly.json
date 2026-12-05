@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only launch pricing, availability and TestFlight inventory",
+  "steps": [
+    {
+      "name": "clip_launch_readonly",
+      "runtime": "bash",
+      "script": "scripts/audit-clip-launch-readonly.sh",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
