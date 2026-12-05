@@ -48,7 +48,7 @@ func TestClipASCReadOnlyAudit(t *testing.T) {
     var attrs struct { BundleID string `json:"bundleId"`; Name string `json:"name"` }
     if json.Unmarshal(app.Attributes,&attrs)!=nil || app.ID=="" || app.Type!="apps" { t.Fatal("invalid app resource") }
     emit("CLIP_APP_LIST_EVIDENCE",map[string]any{"bundle_present":attrs.BundleID!="","bundle_matches":attrs.BundleID=="com.ioant.clip","name_matches":attrs.Name=="ioant-Clip","next_present":apps.Links.Next!=""})
-    if attrs.BundleID!="" && attrs.BundleID!="com.ioant.clip" { t.Fatal("app identity mismatch") }
+    if attrs.BundleID!="" && attrs.BundleID!="com.ioant.clip" { if attrs.Name=="ioant-Clip" { emit("CLIP_ACTUAL_LIST_BUNDLE_ID",attrs.BundleID) } }
     path:="/v1/apps/"+url.PathEscape(app.ID)
     // Sparse fieldsets can omit attributes. Require independently fetched exact identity.
     var detail ascSingleResponse
@@ -56,7 +56,7 @@ func TestClipASCReadOnlyAudit(t *testing.T) {
     var verified struct { BundleID string `json:"bundleId"`; Name string `json:"name"`; SKU string `json:"sku"`; PrimaryLocale string `json:"primaryLocale"` }
     if json.Unmarshal(detail.Data.Attributes,&verified)!=nil || detail.Data.ID!=app.ID || detail.Data.Type!="apps" { t.Fatal("invalid app detail") }
     emit("CLIP_APP_DETAIL_EVIDENCE",map[string]any{"bundle_present":verified.BundleID!="","bundle_matches":verified.BundleID=="com.ioant.clip","sku_matches":verified.SKU=="ioant-clip","name_matches":verified.Name=="ioant-Clip","primary_locale":verified.PrimaryLocale})
-    if verified.BundleID!="com.ioant.clip" { t.Fatal("exact app identity unverified") }
+    if verified.BundleID!="com.ioant.clip" { if verified.Name=="ioant-Clip" { emit("CLIP_ACTUAL_DETAIL_BUNDLE_ID",verified.BundleID) }; t.Fatal("exact app identity unverified") }
     emit("CLIP_APP",verified)
     versions:=get(path+"/appStoreVersions",url.Values{"fields[appStoreVersions]":{"platform,versionString,appStoreState"},"limit":{"100"}})
     for _, item:=range versions.Data {
