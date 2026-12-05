@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only Clip age declaration and category comparison",
+  "steps": [
+    {
+      "name": "clip_age_categories_plan",
+      "runtime": "bash",
+      "script": "scripts/plan-clip-age-categories.sh",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
