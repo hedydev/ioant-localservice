@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only Clip 1.0.0 and five-language draft metadata difference plan",
+  "steps": [
+    {
+      "name": "clip_asc_draft_plan",
+      "runtime": "bash",
+      "script": "scripts/plan-clip-asc-draft-metadata.sh",
+      "timeoutSeconds": 300
+    }
+  ],
+  "artifacts": []
+}
