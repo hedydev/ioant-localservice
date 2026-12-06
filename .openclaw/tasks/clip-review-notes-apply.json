@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Create only empty Clip draft App Review notes for exact iOS/macOS versions; no contact fabrication, submission or publication",
+  "steps": [
+    {
+      "name": "review_notes_apply",
+      "runtime": "bash",
+      "script": "scripts/apply-clip-review-notes.sh",
+      "timeoutSeconds": 170
+    }
+  ],
+  "artifacts": []
+}
