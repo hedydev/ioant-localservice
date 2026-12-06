@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only exact iOS 600 and macOS 601 Apple upload, internal-only audience, processing and beta-group acceptance",
+  "steps": [
+    {
+      "name": "read_apple_internal_state",
+      "runtime": "bash",
+      "script": "scripts/audit-clip-internal-testflight.sh",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
