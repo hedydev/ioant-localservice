@@ -9,6 +9,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -18,6 +19,7 @@ import (
 var otaSSHHostRE = regexp.MustCompile("^[A-Za-z0-9][A-Za-z0-9.-]*$")
 var otaSSHUserRE = regexp.MustCompile("^[A-Za-z_][A-Za-z0-9_-]*$")
 var otaRemoteRootRE = regexp.MustCompile("^/[A-Za-z0-9._/-]+$")
+var otaReleaseIDRE = regexp.MustCompile("^[a-f0-9]{32}$")
 var otaGatewayDeviceIDRE = regexp.MustCompile("^[a-f0-9]{64}$")
 
 type OTAGatewayConfig struct {
@@ -93,7 +95,7 @@ func normalizeOTAGatewayConfig(cfg OTAGatewayConfig) (OTAGatewayConfig, error) {
 	if cfg.SSHHost == "52.77.167.119" || cfg.SSHHost == "13.228.218.141" {
 		return cfg, fmt.Errorf("OTA Gateway SSH target is retired or belongs to another service; update the local Lightsail configuration before syncing")
 	}
-	if cfg.RemoteRoot == "" || !otaRemoteRootRE.MatchString(cfg.RemoteRoot) {
+	if cfg.RemoteRoot == "" || !otaRemoteRootRE.MatchString(cfg.RemoteRoot) || path.Clean(cfg.RemoteRoot) != cfg.RemoteRoot || cfg.RemoteRoot == "/" {
 		return cfg, fmt.Errorf("OTA Gateway remote_root must be a simple absolute path")
 	}
 	if !filepath.IsAbs(cfg.SSHKeyPath) || !filepath.IsAbs(cfg.SyncTokenFile) {
@@ -447,6 +449,73 @@ func otaSSHOptions(cfg OTAGatewayConfig) []string {
 	}
 }
 
+
+const otaManagedRoot = "/srv/ils-adhoc-ota"
+
+// The privileged branch only creates one absent direct child of the fixed
+// root-owned releases directory. It never modifies an existing directory.
+// Open every ancestor without following symlinks and verify ownership/mode
+// before making changes. No private key, sync token or artifact enters sudo.
+const otaInitProjectPython = `import os, re, stat, sys
+project = sys.argv[1]
+if len(sys.argv) != 2 or not re.fullmatch(r"[a-z0-9][a-z0-9-]{0,62}", project):
+    raise SystemExit("invalid OTA project")
+uid = int(os.environ["SUDO_UID"])
+gid = int(os.environ["SUDO_GID"])
+if os.geteuid() != 0 or uid <= 0 or gid <= 0:
+    raise SystemExit("invalid OTA uploader identity")
+flags = os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW
+fd = os.open("/", flags)
+for part in ("srv", "ils-adhoc-ota", "releases"):
+    child = os.open(part, flags, dir_fd=fd)
+    os.close(fd)
+    fd = child
+    s = os.fstat(fd)
+    if s.st_uid != 0 or s.st_mode & 0o022:
+        raise SystemExit("unsafe OTA release root")
+try:
+    os.mkdir(project, 0o755, dir_fd=fd)
+except FileExistsError:
+    # A concurrent initializer may have won; never chmod/chown existing data.
+    pass
+else:
+    child = os.open(project, flags, dir_fd=fd)
+    try:
+        os.fchmod(child, 0o755)
+        os.fchown(child, uid, gid)
+    finally:
+        os.close(child)
+child = os.open(project, flags, dir_fd=fd)
+try:
+    s = os.fstat(child)
+    if s.st_uid != uid or not stat.S_ISDIR(s.st_mode):
+        raise SystemExit("OTA project directory ownership mismatch")
+finally:
+    os.close(child)
+    os.close(fd)
+`
+
+func otaShellQuote(value string) string {
+	return "'" + strings.ReplaceAll(value, "'", "'\\''") + "'"
+}
+
+func otaProjectDirectoryCommand(root, project string) (string, error) {
+	if !otaRemoteRootRE.MatchString(root) || path.Clean(root) != root || root == "/" || !slugRE.MatchString(project) {
+		return "", fmt.Errorf("invalid OTA project directory")
+	}
+	parent := otaShellQuote(root + "/releases")
+	dir := otaShellQuote(root + "/releases/" + project)
+	create := "(umask 022; mkdir -- " + dir + ")"
+	if root == otaManagedRoot {
+		// Retain the non-privileged route if the configured root is writable.
+		create = "if test -w " + parent + "; then " + create + "; else sudo -n /usr/bin/python3 -c " + otaShellQuote(otaInitProjectPython) + " " + otaShellQuote(project) + "; fi"
+	}
+	return "test -d " + parent + " && test ! -L " + parent +
+		" && test ! -L " + dir +
+		" && (if test -e " + dir + "; then test -d " + dir + "; else " + create + "; fi)" +
+		" && test -d " + dir + " && test ! -L " + dir + " && test -w " + dir + " && test -x " + dir, nil
+}
+
 func otaFinalizeRemoteCommand(stageDir, remoteDir string) string {
 	return "chmod 0644 -- " + stageDir + "/app.ipa " + stageDir + "/manifest.plist && rm -rf -- " + remoteDir + " && mv -- " + stageDir + " " + remoteDir
 }
@@ -465,6 +534,9 @@ func (a *App) syncReleaseToOTAGateway(ctx context.Context, id string) (Release, 
 	}
 	if release.Delivery == "testflight" || release.Platform != "ios" || release.IOS == nil || !release.IOS.OTAEligible() {
 		return Release{}, fmt.Errorf("only eligible Ad Hoc or Enterprise iOS Releases can sync to the OTA Gateway")
+	}
+	if !slugRE.MatchString(release.ProjectID) || !otaReleaseIDRE.MatchString(release.ID) {
+		return Release{}, fmt.Errorf("invalid OTA release path")
 	}
 	artifact := filepath.Join(a.data, "artifacts", release.ID)
 	info, e := os.Stat(artifact)
@@ -515,6 +587,14 @@ func (a *App) syncReleaseToOTAGateway(ctx context.Context, id string) (Release, 
 	stageDir := remoteDir + ".tmp-" + randomID(4)
 	target := cfg.SSHUser + "@" + cfg.SSHHost
 	sshOptions := otaSSHOptions(cfg)
+	projectCommand, e := otaProjectDirectoryCommand(cfg.RemoteRoot, release.ProjectID)
+	if e != nil {
+		return failed("invalid OTA project directory")
+	}
+	projectArgs := append(append([]string{}, sshOptions...), target, projectCommand)
+	if e = runOTACommand(ctx, "ssh", projectArgs...); e != nil {
+		return failed("cannot initialize OTA Gateway project directory (check SSH, project ownership, and noninteractive sudo for managed root)")
+	}
 
 	cleanup := func() {
 		cleanupCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -523,7 +603,7 @@ func (a *App) syncReleaseToOTAGateway(ctx context.Context, id string) (Release, 
 		_ = runOTACommand(cleanupCtx, "ssh", args...)
 	}
 
-	sshArgs := append(append([]string{}, sshOptions...), target, "rm -rf -- "+stageDir+" && mkdir -p -- "+stageDir)
+	sshArgs := append(append([]string{}, sshOptions...), target, "umask 022; mkdir -- "+stageDir)
 	if e = runOTACommand(ctx, "ssh", sshArgs...); e != nil {
 		return failed("cannot create OTA Gateway release directory")
 	}

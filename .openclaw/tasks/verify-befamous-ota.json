@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Sync existing BE FAMOUS build 35 and verify public bytes",
+  "steps": [
+    {
+      "name": "verify_befamous_ota",
+      "runtime": "python",
+      "script": "scripts/verify-befamous-ota.py",
+      "timeoutSeconds": 280
+    }
+  ],
+  "artifacts": []
+}
