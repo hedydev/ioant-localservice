@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only scoped diagnostics of exact internal TestFlight 600/601 attempts",
+  "steps": [
+    {
+      "name": "redaction_fixture",
+      "runtime": "python",
+      "script": "scripts/test_diagnose_clip_internal_upload.py",
+      "timeoutSeconds": 30
+    },
+    {
+      "name": "local_attempt_diagnostics",
+      "runtime": "python",
+      "script": "scripts/diagnose_clip_internal_upload.py",
+      "timeoutSeconds": 30
+    }
+  ],
+  "artifacts": []
+}
