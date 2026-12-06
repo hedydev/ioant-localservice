@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only diagnostic for the rejected Mac 603 upload",
+  "steps": [
+    {
+      "name": "mac603_upload_diagnostic",
+      "runtime": "python",
+      "script": "scripts/diagnose_clip_macos603_upload.py",
+      "timeoutSeconds": 30
+    }
+  ],
+  "artifacts": []
+}
