@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Local-only Xcode export of original Mac603 archive to compare payload permission modes; never upload",
+  "steps": [
+    {
+      "name": "local_export_payload_inspect",
+      "runtime": "python",
+      "script": "scripts/inspect-clip-mac-export.py",
+      "timeoutSeconds": 650
+    }
+  ],
+  "artifacts": []
+}

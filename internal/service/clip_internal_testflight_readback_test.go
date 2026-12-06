@@ -30,7 +30,7 @@ func TestClipInternalTestFlightReadback(t *testing.T){
  emit:=func(label string,row any){raw,_:=json.Marshal(row);fmt.Printf("%s %s\n",label,raw)}
  if rows:=get("/v1/apps",url.Values{"filter[bundleId]":{"com.ioant.clip"},"limit":{"2"}},"identity");len(rows)!=1||rows[0].ID!="6843369159"{t.Fatal("exact Clip app identity mismatch")}
  app:="/v1/apps/6843369159"
- for _,target:=range []struct{platform,build string}{{"IOS","600"},{"MAC_OS","601"},{"IOS","602"},{"MAC_OS","603"}}{
+ for _,target:=range []struct{platform,build string}{{"IOS","600"},{"MAC_OS","601"},{"IOS","602"},{"MAC_OS","603"},{"IOS","604"}}{
   result:=map[string]any{"platform":target.platform,"build":target.build,"version":"1.0.0","build_visible":false,"ready_internal":false}
   uploads:=get(app+"/buildUploads",url.Values{"filter[cfBundleShortVersionString]":{"1.0.0"},"filter[cfBundleVersion]":{target.build},"filter[platform]":{target.platform},"limit":{"10"}},"upload")
   if len(uploads)>1{t.Fatal("ambiguous upload history; reconcile manually")}
