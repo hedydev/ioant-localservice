@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Reproduce Mac 603 packaging under actual runner umask 077; local export only",
+  "steps": [
+    {
+      "name": "mac603_local_export_umask077",
+      "runtime": "python",
+      "script": "scripts/inspect-clip-mac-export-077.py",
+      "timeoutSeconds": 650
+    }
+  ],
+  "artifacts": []
+}
