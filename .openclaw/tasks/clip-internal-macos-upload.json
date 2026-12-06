@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Owner-authorized Clip macos verified fresh archive upload, Apple TestFlight Internal Only; no external distribution or review",
+  "steps": [
+    {
+      "name": "upload_internal_only",
+      "runtime": "bash",
+      "script": "scripts/upload-clip-internal-macos.sh",
+      "timeoutSeconds": 1100
+    }
+  ],
+  "artifacts": []
+}
