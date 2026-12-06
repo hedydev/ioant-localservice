@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Fill owner-confirmed 2026 ioant copyright on exact Clip iOS and Mac drafts only",
+  "steps": [
+    {
+      "name": "copyright_draft",
+      "runtime": "bash",
+      "script": "scripts/set-clip-copyright.sh",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
