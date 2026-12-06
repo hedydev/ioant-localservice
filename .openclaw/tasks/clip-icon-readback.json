@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read Apple app-level icon and exact build-level icon assets, processing and audience",
+  "steps": [
+    {
+      "name": "apple_icon_readback",
+      "runtime": "bash",
+      "script": "scripts/audit-clip-icons.sh",
+      "timeoutSeconds": 170
+    }
+  ],
+  "artifacts": []
+}
