@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Owner-authorized internal-only Clip macos signed archive; no upload in this step",
+  "steps": [
+    {
+      "name": "build_internal_archive",
+      "runtime": "bash",
+      "script": "scripts/build-clip-internal-macos.sh",
+      "timeoutSeconds": 1100
+    }
+  ],
+  "artifacts": []
+}
