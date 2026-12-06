@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only App Review contact field presence, draft copyright/release type and screenshot inventory for both Clip versions",
+  "steps": [
+    {
+      "name": "review_materials_audit",
+      "runtime": "bash",
+      "script": "scripts/audit-clip-review-materials.sh",
+      "timeoutSeconds": 210
+    }
+  ],
+  "artifacts": []
+}
