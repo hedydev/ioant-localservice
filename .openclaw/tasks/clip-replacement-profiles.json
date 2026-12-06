@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Verify new Clip App Groups capabilities and prepare exactly four replacement Store provisioning profiles with existing certificate",
+  "steps": [
+    {
+      "name": "replacement_profiles",
+      "runtime": "python",
+      "script": "scripts/prepare-clip-replacement-profiles.py",
+      "timeoutSeconds": 850
+    }
+  ],
+  "artifacts": []
+}
