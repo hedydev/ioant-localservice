@@ -23,7 +23,7 @@ func TestClipIconReadback(t *testing.T){
  var aa struct{Bundle string `json:"bundleId"`;Icon json.RawMessage `json:"appStoreIcon"`}
  if json.Unmarshal(app.Data.Attributes,&aa)!=nil||aa.Bundle!="com.ioant.clip"{t.Fatal("app mismatch")}
  emit("CLIP_APP_ICON",map[string]any{"app_store_icon_present":present(aa.Icon)})
- for _,target:=range []struct{platform,build string}{{"IOS","602"},{"MAC_OS","603"}}{
+ for _,target:=range []struct{platform,build string}{{"IOS","602"},{"MAC_OS","603"},{"IOS","604"},{"IOS","605"}}{
   var rows ascListResponse
   result:=map[string]any{"platform":target.platform,"build":target.build,"visible":false}
   if ascGET(ctx,cfg,"/v1/builds",url.Values{"filter[app]":{"6843369159"},"filter[version]":{target.build},"fields[builds]":{"version,processingState,buildAudienceType,iconAssetToken,expired"},"limit":{"2"}},&rows)!=nil{t.Fatal("build query failed")}

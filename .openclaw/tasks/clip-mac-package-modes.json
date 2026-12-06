@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only inherited runner umask and exact prior local export BOM/payload modes",
+  "steps": [
+    {
+      "name": "package_mode_audit",
+      "runtime": "python",
+      "script": "scripts/inspect-clip-mac-package-modes.py",
+      "timeoutSeconds": 60
+    }
+  ],
+  "artifacts": []
+}
