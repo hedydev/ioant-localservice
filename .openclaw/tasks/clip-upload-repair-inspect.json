@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only exact Mac archive permission modes and tracked extension identifier references",
+  "steps": [
+    {
+      "name": "inspect_archive_modes",
+      "runtime": "python",
+      "script": "scripts/inspect-clip-upload-repair.py",
+      "timeoutSeconds": 40
+    }
+  ],
+  "artifacts": []
+}
