@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Set manual release on the two exact unsubmitted Clip 1.0.0 draft versions; no submission or publication",
+  "steps": [
+    {
+      "name": "manual_release_draft",
+      "runtime": "bash",
+      "script": "scripts/set-clip-review-manual-release.sh",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
