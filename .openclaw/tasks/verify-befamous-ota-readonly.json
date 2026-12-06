@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only verification of existing BE FAMOUS public OTA",
+  "steps": [
+    {
+      "name": "verify_existing_befamous",
+      "runtime": "python",
+      "script": "scripts/verify-befamous-ota-readonly.py",
+      "timeoutSeconds": 180
+    }
+  ],
+  "artifacts": []
+}
