@@ -42,7 +42,9 @@ def verify(uuid,bundle,platform):
     if bundle=="com.ioant.clip":
         env=e.get("com.apple.developer.icloud-container-environment")
         assert "iCloud.com.ioant.clip" in e.get("com.apple.developer.icloud-container-identifiers",[]), "Main app missing iCloud container"
-        assert "CloudKit" in e.get("com.apple.developer.icloud-services",[]), "Main app missing CloudKit"
+        services=e.get("com.apple.developer.icloud-services")
+        assert services=="*" or isinstance(services,list) and "CloudKit" in services, "Main app profile lacks CloudKit authorization"
+        print("CLIP_MAIN_PROFILE_AUTHORIZED",platform,"wildcard" if services=="*" else "explicit",flush=True)
         assert env=="Production" or isinstance(env,list) and "Production" in env, "Main app missing Production environment"
     else:
         assert not any(k.startswith("com.apple.developer.icloud-") for k in e), "Extension unexpected iCloud entitlement"
