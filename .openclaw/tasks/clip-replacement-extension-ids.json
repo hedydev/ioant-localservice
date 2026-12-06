@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Register and verify four exact repaired Clip extension identifiers; no existing asset modification",
+  "steps": [
+    {
+      "name": "register_new_clip_ids",
+      "runtime": "bash",
+      "script": "scripts/register-clip-replacement-extension-ids.sh",
+      "timeoutSeconds": 240
+    }
+  ],
+  "artifacts": []
+}
