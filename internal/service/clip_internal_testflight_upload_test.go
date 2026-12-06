@@ -26,7 +26,7 @@ func TestClipInternalTestFlightUpload(t *testing.T){
  run:=func(args ...string)[]byte{cmd:=exec.Command(args[0],args[1:]...);cmd.Dir=checkout;raw,e:=cmd.Output();if e!=nil{t.Fatal("local read-only preflight failed")};return raw}
  if strings.TrimSpace(string(run("git","rev-parse","HEAD")))!=clipInternalSource||strings.TrimSpace(string(run("git","status","--porcelain")))!=""{t.Fatal("exact clean Clip source required")}
  build,applePlatform:="605","IOS"
- if platform=="macos"{t.Fatal("Mac export permission diagnosis pending; no new upload or archive")}
+ if platform=="macos"{build,applePlatform="606","MAC_OS"}
  home,e:=os.UserHomeDir();if e!=nil{t.Fatal("home unavailable")}
  out:=filepath.Join(home,"Library","Caches","ioant-Clip-InternalTestFlight",platform+"-"+clipInternalSource[:7]+"-"+build)
  archive:=filepath.Join(out,"Clip.xcarchive")
