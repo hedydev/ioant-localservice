@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Verify and build the independent Clip Chrome ZIP profile through local ILS",
+  "steps": [
+    {
+      "name": "register_and_build_chrome",
+      "runtime": "python3",
+      "script": "scripts/verify-build-clip-chrome-profile.py",
+      "timeoutSeconds": 260
+    }
+  ],
+  "artifacts": []
+}
