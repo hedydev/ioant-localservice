@@ -4,7 +4,7 @@
   "steps": [
     {
       "name": "register_and_build_chrome",
-      "runtime": "python3",
+      "runtime": "python",
       "script": "scripts/verify-build-clip-chrome-profile.py",
       "timeoutSeconds": 260
     }
