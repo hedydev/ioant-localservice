@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Start existing local ILS only if stopped",
+  "steps": [
+    {
+      "name": "start_ils",
+      "runtime": "python",
+      "script": "scripts/start-local-ils.py",
+      "timeoutSeconds": 60
+    }
+  ],
+  "artifacts": []
+}
