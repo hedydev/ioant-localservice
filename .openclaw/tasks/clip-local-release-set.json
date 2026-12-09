@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Build and verify current Clip DMG, IPA/OTA, Chrome extension and bridge ZIP",
+  "steps": [
+    {
+      "name": "private_release_set",
+      "runtime": "python",
+      "script": "scripts/build-clip-local-release-set.py",
+      "timeoutSeconds": 2300
+    }
+  ],
+  "artifacts": []
+}
