@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Export current Mac dev/wfk nodes privately for Mint import",
+  "steps": [
+    {
+      "name": "export_mac_vless",
+      "runtime": "python",
+      "script": "scripts/export-mac-vless-for-mint.py",
+      "timeoutSeconds": 120
+    }
+  ],
+  "artifacts": []
+}
