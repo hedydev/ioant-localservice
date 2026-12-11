@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read current Clip local artifact and OTA state",
+  "steps": [
+    {
+      "name": "read_clip_status",
+      "runtime": "python",
+      "script": "scripts/check-clip-local-release-status.py",
+      "timeoutSeconds": 60
+    }
+  ],
+  "artifacts": []
+}
