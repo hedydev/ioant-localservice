@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Verify updated Mac dev and wfk then export privately",
+  "steps": [
+    {
+      "name": "verified_mac_vless_export",
+      "runtime": "python",
+      "script": "scripts/export-verified-mac-vless.py",
+      "timeoutSeconds": 100
+    }
+  ],
+  "artifacts": []
+}
