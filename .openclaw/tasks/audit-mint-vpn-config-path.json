@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read Mint VPN service configuration locations and AWS node metadata",
+  "steps": [
+    {
+      "name": "mint_vpn_config_location",
+      "runtime": "python",
+      "script": "scripts/audit-mint-vpn-config-path.py",
+      "timeoutSeconds": 120
+    }
+  ],
+  "artifacts": []
+}
