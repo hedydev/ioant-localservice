@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Test Mint live HTTPS proxy requests and egress",
+  "steps": [
+    {
+      "name": "mint_live_proxy",
+      "runtime": "python",
+      "script": "scripts/test-mint-live-proxy.py",
+      "timeoutSeconds": 120
+    }
+  ],
+  "artifacts": []
+}
