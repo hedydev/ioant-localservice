@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Read-only Linux Mint VPN and live Lightsail node audit",
+  "steps": [
+    {
+      "name": "mint_vpn_audit",
+      "runtime": "python",
+      "script": "scripts/audit-mint-vpn-nodes.py",
+      "timeoutSeconds": 120
+    }
+  ],
+  "artifacts": []
+}
