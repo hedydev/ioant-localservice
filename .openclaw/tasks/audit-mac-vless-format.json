@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Inspect Mac active VLESS config format without credentials",
+  "steps": [
+    {
+      "name": "audit_mac_vless",
+      "runtime": "python",
+      "script": "scripts/audit-mac-vless-format.py",
+      "timeoutSeconds": 90
+    }
+  ],
+  "artifacts": []
+}
