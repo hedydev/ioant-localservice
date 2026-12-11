@@ -16,7 +16,7 @@ import (
  "time"
 )
 
-const clipInternalSource="935b9ce9a8ceedd901195e7557e9b933908645f5"
+const clipInternalSource="ba924744f1ed432ca364b67d2679f515faf92bef"
 
 func TestClipInternalTestFlightArchive(t *testing.T) {
  platform:=os.Getenv("ILS_CLIP_INTERNAL_ARCHIVE")
@@ -36,8 +36,8 @@ func TestClipInternalTestFlightArchive(t *testing.T) {
  ctx,cancel:=context.WithTimeout(context.Background(),90*time.Second);defer cancel()
  var apps ascListResponse
  if ascGET(ctx,cfg,"/v1/apps",url.Values{"filter[bundleId]":{"com.ioant.clip"},"limit":{"2"}},&apps)!=nil||len(apps.Data)!=1||apps.Data[0].ID!="6843369159"{t.Fatal("exact Clip ASC app not confirmed")}
- build,applePlatform:="613","IOS"
- if platform=="macos"{build,applePlatform="615","MAC_OS"}
+ build,applePlatform:="616","IOS"
+ if platform=="macos"{build,applePlatform="617","MAC_OS"}
  var existing ascListResponse
  if ascGET(ctx,cfg,"/v1/builds",url.Values{"filter[app]":{"6843369159"},"filter[version]":{build},"limit":{"2"}},&existing)!=nil||len(existing.Data)!=0{t.Fatal("build number collision or unavailable build inventory")}
  if ascGET(ctx,cfg,"/v1/apps/6843369159/buildUploads",url.Values{"filter[cfBundleShortVersionString]":{"1.0.0"},"filter[cfBundleVersion]":{build},"filter[platform]":{applePlatform},"limit":{"10"}},&existing)!=nil||len(existing.Data)!=0{t.Fatal("upload number collision or unavailable upload inventory")}
