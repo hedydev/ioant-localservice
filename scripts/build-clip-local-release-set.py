@@ -18,7 +18,7 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[1]
 CHECKOUT=ROOT.parent/"ioant-Clip"
 DATA=ROOT/".localservice"
-EXPECTED="b443d85dc468bd93a5ec0e7b9da10c476836d38b"
+EXPECTED="ba924744f1ed432ca364b67d2679f515faf92bef"
 PROJECT="/api/projects/ioant-clip"
 BASE="https://ota.ioant.com"
 PROFILES=("chrome-bridge-setup","chrome-extension","macos-test","ios-adhoc")
@@ -71,11 +71,25 @@ def ota(row,token):
     cfg=request("/api/ota-gateway/config",token)
     require(cfg.get("configured") and cfg.get("ssh_host")=="ils-ota-wfk-private" and cfg.get("public_url")==BASE and cfg.get("remote_root")=="/srv/ils-adhoc-ota","Existing OTA target is not verified; leave release downloadable in ILS")
     state=(row.get("ota") or {}).get("status")
-    require(state!="syncing","OTA already syncing; do not replay")
-    if state!="synced":
+    # ILS automatically syncs new eligible IPA releases. Observe an
+    # existing transfer rather than submitting a second sync request.
+    if state in (None,"","pending","unsynced","not_synced"):
+        # Give automatic publication a chance to register first.
+        for _ in range(5):
+            time.sleep(2)
+            row=next(r for r in releases(token) if r["id"]==ident)
+            state=(row.get("ota") or {}).get("status")
+            if state not in (None,"","pending","unsynced","not_synced"): break
+    if state in (None,"","unsynced","not_synced"):
         print("CLIP_OTA_SYNC_BEGIN",ident,flush=True)
         request("/api/releases/"+ident+"/ota-sync",token,method="POST",timeout=300)
-    row=next(r for r in releases(token) if r["id"]==ident)
+    for _ in range(100):
+        row=next(r for r in releases(token) if r["id"]==ident)
+        state=(row.get("ota") or {}).get("status")
+        if state=="synced": break
+        require(state in ("syncing","pending"),"OTA terminal/unrecognized state; inspect before retry")
+        time.sleep(3)
+    else: raise RuntimeError("OTA still syncing; do not replay")
     o=row.get("ota") or {}
     manifest=BASE+"/releases/ioant-clip/"+ident+"/manifest.plist"
     ipa=BASE+"/releases/ioant-clip/"+ident+"/app.ipa"
@@ -119,7 +133,7 @@ def main():
         ident=job["id"]
         require(job.get("profile_id")==profile and job.get("commit")==EXPECTED,"Unexpected build receipt")
         print("CLIP_ILS_JOB",profile,ident,flush=True)
-        for _ in range(210):
+        for _ in range(360):
             job=next(j for j in request(PROJECT+"/builds",token) if j["id"]==ident)
             if job["status"]!="running": break
             time.sleep(2)
