@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Inspect saved Mint VPN endpoint metadata",
+  "steps": [
+    {
+      "name": "mint_saved_vpn",
+      "runtime": "python",
+      "script": "scripts/audit-mint-vpn-saved.py",
+      "timeoutSeconds": 120
+    }
+  ],
+  "artifacts": []
+}
