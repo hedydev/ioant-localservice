@@ -18,7 +18,7 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[1]
 CHECKOUT=ROOT.parent/"ioant-Clip"
 DATA=ROOT/".localservice"
-EXPECTED="ba924744f1ed432ca364b67d2679f515faf92bef"
+EXPECTED="7a8f20b9db9d3ebf3cfc9be98e2f879c2f442fd2"
 PROJECT="/api/projects/ioant-clip"
 BASE="https://ota.ioant.com"
 PROFILES=("chrome-bridge-setup","chrome-extension","macos-test","ios-adhoc")
