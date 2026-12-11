@@ -1,0 +1,13 @@
+{
+  "schemaVersion": 1,
+  "title": "Find current Mac dual Reality configuration source",
+  "steps": [
+    {
+      "name": "audit_mac_vless_sources",
+      "runtime": "python",
+      "script": "scripts/audit-mac-vless-sources.py",
+      "timeoutSeconds": 120
+    }
+  ],
+  "artifacts": []
+}
