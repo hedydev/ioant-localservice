@@ -13,7 +13,7 @@ import hashlib
 ROOT = Path(__file__).resolve().parents[1]
 CHECKOUT = ROOT.parent / "ioant-Clip"
 DATA = ROOT / ".localservice"
-EXPECTED = "a74daa488a2f5279267fc8828357ded4e2bbdf71"
+EXPECTED = "7bd80e89eeb1154e106fab757fd2d66b046bc26d"
 PROJECT = "/api/projects/ioant-clip"
 PROFILE = "chrome-extension"
 
