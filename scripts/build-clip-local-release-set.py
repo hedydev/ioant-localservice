@@ -18,7 +18,7 @@ import zipfile
 ROOT=Path(__file__).resolve().parents[1]
 CHECKOUT=ROOT.parent/"ioant-Clip"
 DATA=ROOT/".localservice"
-EXPECTED="12fdef58a97bcf5be87b59173ef0b2a834e217a6"
+EXPECTED="d01971cd693f291610e7f0bf71378a09549dde70"
 PROJECT="/api/projects/ioant-clip"
 BASE="https://ota.ioant.com"
 PROFILES=("chrome-bridge-setup","chrome-extension","macos-test","ios-adhoc")
@@ -87,7 +87,7 @@ def ota(row,token):
         row=next(r for r in releases(token) if r["id"]==ident)
         state=(row.get("ota") or {}).get("status")
         if state=="synced": break
-        require(state in ("syncing","pending"),"OTA terminal/unrecognized state; inspect before retry")
+        require(state in ("syncing","pending"),"OTA state "+repr(state)+"; inspect before retry")
         time.sleep(3)
     else: raise RuntimeError("OTA still syncing; do not replay")
     o=row.get("ota") or {}
