@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Read-only exact iOS 668 and macOS 669 Apple upload, internal-only audience, processing and beta-group acceptance",
+  "title": "Read-only exact iOS 668 and macOS 670/669 Apple upload, internal-only audience, processing and beta-group acceptance",
   "steps": [
     {
       "name": "read_apple_internal_state",
