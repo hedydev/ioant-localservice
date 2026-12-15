@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "title": "Read-only scoped diagnostics of exact internal TestFlight 600/601 attempts",
+  "title": "Read-only scoped diagnostics of exact internal TestFlight 668/669 attempts",
   "steps": [
     {
       "name": "redaction_fixture",
@@ -13,6 +13,12 @@
       "runtime": "python",
       "script": "scripts/diagnose_clip_internal_upload.py",
       "timeoutSeconds": 30
+    },
+    {
+      "name": "fresh_apple_readback",
+      "runtime": "bash",
+      "script": "scripts/audit-clip-internal-testflight.sh",
+      "timeoutSeconds": 180
     }
   ],
   "artifacts": []

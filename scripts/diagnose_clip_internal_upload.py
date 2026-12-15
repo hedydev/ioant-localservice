@@ -25,8 +25,8 @@ def diagnostics(raw):
 
 def main():
     base=Path.home()/"Library/Caches/ioant-Clip-InternalTestFlight"
-    for platform,build in (("ios","600"),("macos","601")):
-        out=base/(platform+"-d417544-"+build)
+    for platform,build in (("ios","668"),("macos","669")):
+        out=base/(platform+"-c82d633-"+build)
         print("CLIP_UPLOAD_DIAGNOSTICS",platform,build,flush=True)
         for name in ("internal-testflight-upload-attempt.json","internal-testflight-upload-result.json"):
             p=out/name
