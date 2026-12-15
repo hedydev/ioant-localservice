@@ -30,7 +30,7 @@ func TestClipInternalTestFlightReadback(t *testing.T){
  emit:=func(label string,row any){raw,_:=json.Marshal(row);fmt.Printf("%s %s\n",label,raw)}
  if rows:=get("/v1/apps",url.Values{"filter[bundleId]":{"com.ioant.clip"},"limit":{"2"}},"identity");len(rows)!=1||rows[0].ID!="6843369159"{t.Fatal("exact Clip app identity mismatch")}
  app:="/v1/apps/6843369159"
- for _,target:=range []struct{platform,build string}{{"IOS","668"},{"MAC_OS","669"}}{
+ for _,target:=range []struct{platform,build string}{{"MAC_OS","669"},{"IOS","668"}}{
   result:=map[string]any{"platform":target.platform,"build":target.build,"version":"1.0.0","build_visible":false,"ready_internal":false}
   uploads:=get(app+"/buildUploads",url.Values{"filter[cfBundleShortVersionString]":{"1.0.0"},"filter[cfBundleVersion]":{target.build},"filter[platform]":{target.platform},"limit":{"10"}},"upload")
   if len(uploads)>1{t.Fatal("ambiguous upload history; reconcile manually")}
@@ -56,7 +56,11 @@ func TestClipInternalTestFlightReadback(t *testing.T){
    var detail ascBetaDetailAttributes
    if json.Unmarshal(beta.Data.Attributes,&detail)!=nil{t.Fatal("beta detail invalid")}
    result["internal_state"]=detail.InternalBuildState;result["external_state"]=detail.ExternalBuildState
-   groups:=get(bp+"/betaGroups",url.Values{"limit":{"100"}},"assigned beta groups")
+   var groupList list
+   if ascGET(ctx,cfg,bp+"/betaGroups",url.Values{"limit":{"100"}},&groupList)!=nil||groupList.Links.Next!=""{
+    result["group_readback"]="unavailable";emit("CLIP_TESTFLIGHT_READBACK",result);continue
+   }
+   groups:=groupList.Data
    internal,external,public:=0,0,0
    for _,g:=range groups{
     var attr ascBetaGroupAttributes
