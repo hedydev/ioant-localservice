@@ -46,9 +46,9 @@ func TestClipTestFlightReadOnlyAudit(t *testing.T) {
   b,_:=json.Marshal(m);fmt.Printf("%s %s\n",label,b)
  }
  app:="/v1/apps/6843369159"
- builds:=list(app+"/builds",url.Values{"sort":{"-uploadedDate"}})
+ builds:=list("/v1/builds",url.Values{"filter[app]":{"6843369159"},"sort":{"-uploadedDate"}})
  for _,b:=range builds{
-  if b.Attributes["expired"]==true&&b.Attributes["version"]!="611"{continue}
+  if b.Attributes["version"]!="624"&&b.Attributes["version"]!="625"&&b.Attributes["version"]!="611"{continue}
   show("BUILD",b,"version","uploadedDate","expirationDate","expired","minOsVersion","processingState","buildAudienceType","usesNonExemptEncryption")
   if b.Attributes["version"]=="624"||b.Attributes["version"]=="625"||b.Attributes["version"]=="611"{
    for _,rel:=range []string{"preReleaseVersion","buildBetaDetail"}{
@@ -66,7 +66,7 @@ func TestClipTestFlightReadOnlyAudit(t *testing.T) {
   for _,r:=range list(gp+"/betaTesters",nil){
    email:=r.Attributes["email"]
    if email!="hedydev@gmail.com"&&email!="hedycommon@gmail.com"{continue}
-   show("GROUP_TESTER "+g.ID,r,"email","inviteType","state")
+   label:="developer";if email=="hedycommon@gmail.com"{label="comparison"};show("GROUP_TESTER "+label+" "+g.ID,r,"inviteType","state")
    for _,ap:=range list("/v1/betaTesters/"+r.ID+"/apps",nil){if ap.ID=="6843369159"{show("TESTER_CLIP "+r.ID,ap,"name","bundleId")}}
    for _,b:=range list("/v1/betaTesters/"+r.ID+"/builds",nil){if b.Attributes["version"]=="624"||b.Attributes["version"]=="625"||b.Attributes["version"]=="611"{show("INDIVIDUAL_BUILD "+r.ID,b,"version","expired")}}
   }
