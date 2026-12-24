@@ -53,3 +53,8 @@
 ## 验收与发布
 
 先用独立数据目录和测试进程运行候选 ILS。验证无管理员时 API/路由不可操作，所有注册项目可见，未核实与真实监听区分，错误/超时无自动重试，跨项目拒绝、旧版本拒绝、未授权/签名改变拒绝、审计记录持久化；仅对可丢弃的测试 LaunchAgent 测试实际启停。生产服务的控制开关必须逐个核验，不应把现有生产服务用作故障注入对象。
+
+## 2026-12-25 生产交接
+- 服务登记正式上线：10 个项目、22 个服务，21 个运行、16 个核实监听、7 个精确固定且可手动控制的 LaunchAgent。孤立测试任务真实启动/停止/重启；现有关键服务仅观察。guest 无管理员权限，历史发布及测试记录保持。
+- 新包：FreeMaster Mac 141、WinCat Mac 2449、IWB Mac 2724/iOS 2725、Sowhat Mac+iOS 984、Clip Mac+iOS 677、BE FAMOUS iOS 599、BlockUWorld iOS 2005、ChatDock Mac+iOS 1772、Black Relay Mac+iOS 1498、NetScale Mac+iOS 2366。16 个实际下载范围响应 206，iOS OTA manifest 200、IPA 206。手机实际安装验收仍待用户。
+- NetScale 的构建路径/ABI修复来自其独立候选分支，未改原 VPN 服务。Sowhat/IWB OTA SSH 目录仅修复两个指定目录的所有者，无递归或权限放宽。既有旧发布未删除。
