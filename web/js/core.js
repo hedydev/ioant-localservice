@@ -2,6 +2,7 @@
 export const $=selector=>document.querySelector(selector);
 export const state={
  projects:[],releases:[],internalTests:[],project:null,
+ history:{project:null,releaseKnown:false,internalKnown:false,loading:false,errors:[]},
  platform:'all',channel:'all',variant:'all',
  token:'',admin:false,authEpoch:0,job:null,view:'overview'
 };

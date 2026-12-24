@@ -55,3 +55,5 @@ button.download {
   margin-top: 1px;
   line-height: 1.45;
 }
+
+.history-data-status{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;padding:.75rem 1rem;margin:0 0 .75rem;border-radius:.75rem;background:var(--surface-2,rgba(127,127,127,.10));font-size:.875rem}.history-data-status span{flex:1 1 12rem;overflow-wrap:anywhere}.history-data-status button{margin-left:auto}

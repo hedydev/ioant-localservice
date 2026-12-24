@@ -6,6 +6,12 @@ let releaseGeneration=0;
 let lastHistoryError='';
 let renderedProjectsSignature='';
 
+function resetHistory(project){
+ state.releases=[];
+ state.internalTests=[];
+ state.history={project,releaseKnown:false,internalKnown:false,loading:false,errors:[]};
+}
+
 function projectsSignature(projects){
  return projects.map(project=>project.id+'\u0000'+project.name).join('\u0001');
 }
@@ -33,11 +39,13 @@ function renderProjects({force=false}={}){
 export async function loadProjectReleases(project=state.project){
  const generation=++releaseGeneration;
  if(!project){
-  state.releases=[];
-  state.internalTests=[];
+  resetHistory(null);
   window.dispatchEvent(new CustomEvent('data-refreshed'));
   return;
  }
+ if(state.history.project!==project)resetHistory(project);
+ state.history.loading=true;
+ window.dispatchEvent(new CustomEvent('data-refreshed'));
  const [releaseResult,internalResult]=await Promise.allSettled([
   api('/api/projects/'+encodeURIComponent(project)+'/releases',{timeoutMs:10000}),
   api('/api/projects/'+encodeURIComponent(project)+'/internal-test-records',{timeoutMs:10000})
@@ -45,19 +53,26 @@ export async function loadProjectReleases(project=state.project){
  if(generation!==releaseGeneration||project!==state.project)return;
 
  const errors=[];
- if(releaseResult.status==='fulfilled')state.releases=Array.isArray(releaseResult.value)?releaseResult.value:[];
- else{
-  state.releases=[];
-  errors.push('Release：'+releaseResult.reason.message);
-  console.warn('ILS release refresh deferred:',releaseResult.reason);
+ // The successful list for this exact project remains usable during a refresh failure.
+ // A malformed or unavailable response is not evidence that the project has no builds.
+ if(releaseResult.status==='fulfilled'&&Array.isArray(releaseResult.value)){
+  state.releases=releaseResult.value;
+  state.history.releaseKnown=true;
+ }else{
+  const reason=releaseResult.status==='rejected'?releaseResult.reason.message:'响应无效';
+  errors.push('Release：'+reason);
+  console.warn('ILS release refresh deferred:',reason);
  }
- if(internalResult.status==='fulfilled')state.internalTests=Array.isArray(internalResult.value)?internalResult.value:[];
- else{
-  state.internalTests=[];
-  errors.push('Internal Test：'+internalResult.reason.message);
-  console.warn('ILS Internal Test history refresh deferred:',internalResult.reason);
+ if(internalResult.status==='fulfilled'&&Array.isArray(internalResult.value)){
+  state.internalTests=internalResult.value;
+  state.history.internalKnown=true;
+ }else{
+  const reason=internalResult.status==='rejected'?internalResult.reason.message:'响应无效';
+  errors.push('Internal Test：'+reason);
+  console.warn('ILS Internal Test history refresh deferred:',reason);
  }
-
+ state.history.loading=false;
+ state.history.errors=errors;
  window.dispatchEvent(new CustomEvent('data-refreshed'));
  const message=errors.join('；');
  if(!message){
@@ -79,8 +94,7 @@ export async function selectProject(projectID,{updateRoute=true,replaceRoute=fal
   return true;
  }
  state.project=projectID;
- state.releases=[];
- state.internalTests=[];
+ resetHistory(projectID);
  updateProjectSelection();
  if(updateRoute)writeRoute(projectID,targetView,{replace:replaceRoute});
  window.dispatchEvent(new CustomEvent('project-changed',{detail:{project:projectID}}));
@@ -108,8 +122,7 @@ export async function refreshData(){
  $('#connection').textContent='服务已连接';
 
  if(previous!==current){
-  state.releases=[];
-  state.internalTests=[];
+  resetHistory(current);
   window.dispatchEvent(new CustomEvent('project-changed',{detail:{project:current}}));
   window.dispatchEvent(new CustomEvent('data-refreshed'));
  }

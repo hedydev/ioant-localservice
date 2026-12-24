@@ -125,6 +125,14 @@ function renderHistoryCard(row,{featured=false,showDetails=false,allowDelete=fal
   :renderReleaseCard(row.value,{featured,showDetails,allowDelete});
 }
 
+function historyStatusNotice(){
+ const h=state.history;
+ if(h.project!==state.project)return '';
+ if(h.errors.length)return '<div class="history-data-status" role="status"><strong>构建记录暂时无法完整读取</strong><span>'+escapeHTML(h.errors.join('；'))+'。显示已确认记录，请刷新重试。</span><button type="button" class="quiet" data-history-retry>重试</button></div>';
+ if(h.loading&&!h.releaseKnown&&!h.internalKnown)return '<div class="history-data-status" role="status">正在读取构建记录…</div>';
+ return '';
+}
+function historyKnown(){return state.history.project===state.project&&state.history.releaseKnown&&state.history.internalKnown;}
 function renderOverview(){
  const current=currentDistributions();
  const versions=new Set([
@@ -132,16 +140,18 @@ function renderOverview(){
   ...state.internalTests.map(item=>String(item.version||'').trim())
  ].filter(Boolean));
  $('#overview-stats').innerHTML=[
-  ['历史记录',state.releases.length+state.internalTests.length],
-  ['当前分发',current.length],
-  ['版本',versions.size]
+  ['历史记录',historyKnown()?state.releases.length+state.internalTests.length:'—'],
+  ['当前分发',historyKnown()?current.length:'—'],
+  ['版本',historyKnown()?versions.size:'—']
  ].map(item=>'<div class="overview-stat"><strong>'+item[1]+'</strong><span>'+escapeHTML(item[0])+'</span></div>').join('');
 
+ const pending=historyStatusNotice();
  if(!current.length){
-  $('#overview-latest').innerHTML='<div class="empty"><strong>暂无构建或发布</strong>Internal Test 测试包和正式 Release 完成后都会显示在这里；完整记录统一放在“版本历史”。</div>';
+  if(!historyKnown()||state.history.errors.length){$('#overview-latest').innerHTML=pending||'<div class="history-data-status" role="status">正在读取构建记录…</div>';return;}
+  $('#overview-latest').innerHTML=pending+'<div class="empty"><strong>暂无构建或发布</strong>Internal Test 测试包和正式 Release 完成后都会显示在这里；完整记录统一放在“版本历史”。</div>';
   return;
  }
- $('#overview-latest').innerHTML=''+
+ $('#overview-latest').innerHTML=pending+
   '<div class="section-heading overview-current-heading"><div><h2>当前分发</h2><span class="meta">正式 Release 与 Internal Test 分开记录；每种分发方式只显示最新一条。</span></div></div>'+
   '<div class="overview-latest-grid">'+current.map(row=>renderHistoryCard(row,{featured:true})).join('')+'</div>';
 }
@@ -157,12 +167,14 @@ function renderReleaseHistory(){
  ).join('');
 
  const rows=filteredHistory();
- $('#release-count').textContent=rows.length;
+ const pending=historyStatusNotice();
+ $('#release-count').textContent=historyKnown()?rows.length:'—';
  if(!rows.length){
-  $('#releases').innerHTML='<div class="empty"><strong>还没有匹配的记录</strong>调整平台、渠道或发布筛选。</div>';
+  if(!historyKnown()||state.history.errors.length){$('#releases').innerHTML=pending||'<div class="history-data-status" role="status">正在读取构建记录…</div>';return;}
+  $('#releases').innerHTML=pending+'<div class="empty"><strong>还没有匹配的记录</strong>调整平台、渠道或发布筛选。</div>';
   return;
  }
- $('#releases').innerHTML=rows.map(row=>renderHistoryCard(row,{showDetails:true,allowDelete:state.admin})).join('');
+ $('#releases').innerHTML=pending+rows.map(row=>renderHistoryCard(row,{showDetails:true,allowDelete:state.admin})).join('');
 }
 
 function renderReleases(){
@@ -301,6 +313,7 @@ async function publishManual(form){
 }
 
 export function initReleases(){
+ document.addEventListener('click',event=>{if(event.target.closest('[data-history-retry]'))void refreshData().catch(error=>notice(error.message,'error'));});
  window.addEventListener('data-refreshed',()=>{
   renderReleases();
   void refreshSimulatorHistoryContext();
