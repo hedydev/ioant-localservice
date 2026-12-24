@@ -197,7 +197,9 @@ func projectServiceCommand(ctx context.Context, executable string, args ...strin
 }
 
 func projectServiceControlCommand(ctx context.Context, executable string, args ...string) ([]byte, error) {
-	limited, cancel := context.WithTimeout(ctx, 6*time.Second)
+	// launchd may intentionally throttle an immediate restart for ten seconds.
+	// Bound the one operation, but do not cancel a normal throttle or replay it.
+	limited, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 	return exec.CommandContext(limited, executable, args...).CombinedOutput()
 }
@@ -656,7 +658,7 @@ func (a *App) controlProjectService(w http.ResponseWriter, r *http.Request) {
 		fail(w, 404, "未登记此项目服务")
 		return
 	}
-	ctx, cancel := context.WithTimeout(r.Context(), 22*time.Second)
+	ctx, cancel := context.WithTimeout(r.Context(), 32*time.Second)
 	defer cancel()
 	rt := a.projectServicesRuntime()
 	before := rt.observe(ctx, *item)

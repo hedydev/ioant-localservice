@@ -94,7 +94,7 @@ async function controlService(button){
   if(!confirmed||!state.admin||state.view!=='project-services')return;
   const result=await api('/api/projects/'+encodeURIComponent(project.id)+'/services/'+encodeURIComponent(service.id)+'/control',{
    method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({action,expected_revision:revision}),timeoutMs:26000
+   body:JSON.stringify({action,expected_revision:revision}),timeoutMs:36000
   });
   notice(result.message||'操作结果等待核实',result.verified?'success':'warning',8000);
  }catch(error){
