@@ -6,7 +6,7 @@ let pending=false;
 const labels={
  running:'运行中',loaded:'已加载 · 暂无进程',stopped:'已停止',observed:'仅端口观察',unknown:'状态待核实',
  listener_verified:'监听已核实',reachable_unverified:'端口可达 · 归属未核实',unreachable:'端口不可达',
- not_configured:'未配置端口',unverified:'健康待核实',owned_listener:'已核实监听',verified:'LaunchAgent 已核实',process_verified:'进程身份已核实（仅查看）',port_only:'仅端口观察',
+ not_configured:'未配置端口',unverified:'健康待核实',owned_listener:'已核实监听',owned_listener_unreachable:'已绑定 · 不可达',listener_unverified:'监听归属待核实',verified:'LaunchAgent 已核实',process_verified:'进程身份已核实（仅查看）',port_only:'仅端口观察',
  start:'启动',stop:'停止',restart:'重启'
 };
 const label=value=>labels[value]||'待核实';
@@ -38,7 +38,7 @@ function renderServices(){
    return '<div class="runtime-row">'+
     '<div class="runtime-service-name"><strong>'+escapeHTML(s.name)+'</strong><small>'+escapeHTML(s.label||'本机端口')+'</small></div>'+
     '<div class="runtime-cell"><small>状态</small><span class="runtime-status '+statusClass(s.status)+'">'+label(s.status)+'</span><small>'+(s.pid?'PID '+escapeHTML(s.pid):'PID —')+'</small></div>'+
-    '<div class="runtime-cell"><small>端口</small>'+(ports.length?ports.map(port=>'<div class="runtime-port"><code>'+escapeHTML(port.port)+'</code><span class="'+statusClass(port.status)+'">'+label(port.status)+'</span></div>').join(''):'<span>—</span>')+'</div>'+
+    '<div class="runtime-cell"><small>端口</small>'+(ports.length?ports.map(port=>'<div class="runtime-port"><code>'+escapeHTML(port.port)+'</code><span class="'+statusClass(port.status)+'">'+label(port.status)+'</span>'+(Array.isArray(port.addresses)&&port.addresses.length?'<small>'+escapeHTML(port.addresses.join(' · '))+'</small>':'')+'</div>').join(''):'<span>—</span>')+'</div>'+
     '<div class="runtime-cell"><small>健康 / 身份</small><span class="'+statusClass(s.health)+'">'+label(s.health)+'</span><small>'+label(s.identity)+'</small></div>'+
     '<div class="runtime-actions">'+(buttons||'<span class="meta">仅查看</span>')+'</div>'+
     (s.message?'<p class="runtime-message meta">'+escapeHTML(s.message)+'</p>':'')+'</div>';

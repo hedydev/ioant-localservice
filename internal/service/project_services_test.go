@@ -330,3 +330,11 @@ func TestProjectServiceRejectedOrUnverifiedReceipts(t *testing.T) {
 		t.Fatalf("CLI success without changed PID treated as verified: %s", rec.Body)
 	}
 }
+
+func TestProjectServicePinnedListenerAddressParser(t *testing.T) {
+	raw := "p99\nn127.0.0.1:8787\np123\nn192.168.0.100:8787\nn[::1]:8787\nn*:8787\nn192.168.0.100:9999\nnexample.com:8787\np999\nn10.0.0.1:8787\n"
+	got := projectServiceListenerAddresses(raw, 123, 8787)
+	if strings.Join(got, ",") != "192.168.0.100,::1,*" {
+		t.Fatalf("wrong exact listener evidence %v", got)
+	}
+}

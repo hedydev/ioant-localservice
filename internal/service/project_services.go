@@ -46,8 +46,9 @@ type projectServiceConfig struct {
 }
 
 type projectServicePort struct {
-	Port   int    `json:"port"`
-	Status string `json:"status"`
+	Port      int      `json:"port"`
+	Status    string   `json:"status"`
+	Addresses []string `json:"addresses,omitempty"`
 }
 
 type projectServiceView struct {
@@ -280,8 +281,53 @@ func parseProjectServicePrint(raw string) (path, kind, state string, pid int) {
 	return
 }
 
+// The listener identity and reachable address are separate evidence. Only probe
+// numeric addresses actually assigned to this computer; never accept a host
+// from browser input or dial a stale/reassigned LAN address.
+func projectServiceLocalAddresses() map[string]bool {
+	out := map[string]bool{"127.0.0.1": true, "::1": true}
+	if addrs, err := net.InterfaceAddrs(); err == nil {
+		for _, a := range addrs {
+			if ip, _, err := net.ParseCIDR(a.String()); err == nil {
+				out[ip.String()] = true
+			}
+		}
+	}
+	return out
+}
+func projectServiceListenerAddresses(raw string, pid, port int) []string {
+	result := []string{}
+	seen := map[string]bool{}
+	matched := false
+	for _, line := range strings.Split(raw, "\n") {
+		if strings.HasPrefix(line, "p") {
+			matched = line == fmt.Sprintf("p%d", pid)
+			continue
+		}
+		if !matched || !strings.HasPrefix(line, "n") {
+			continue
+		}
+		host, p, err := net.SplitHostPort(strings.TrimPrefix(line, "n"))
+		if err != nil || p != strconv.Itoa(port) {
+			continue
+		}
+		if host != "*" {
+			ip := net.ParseIP(host)
+			if ip == nil {
+				continue
+			}
+			host = ip.String()
+		}
+		if !seen[host] {
+			seen[host] = true
+			result = append(result, host)
+		}
+	}
+	return result
+}
 func projectServicePorts(ctx context.Context, ports []int, pid int) []projectServicePort {
 	out := make([]projectServicePort, len(ports))
+	local := projectServiceLocalAddresses()
 	var wg sync.WaitGroup
 	for i, port := range ports {
 		wg.Add(1)
@@ -291,29 +337,52 @@ func projectServicePorts(ctx context.Context, ports []int, pid int) []projectSer
 			if ctx.Err() != nil {
 				return
 			}
-			conn, err := (&net.Dialer{Timeout: 300 * time.Millisecond}).DialContext(ctx, "tcp", net.JoinHostPort("127.0.0.1", strconv.Itoa(port)))
-			if err != nil {
-				// A service may be bound only to IPv6 loopback.
-				conn, err = (&net.Dialer{Timeout: 300 * time.Millisecond}).DialContext(ctx, "tcp", net.JoinHostPort("::1", strconv.Itoa(port)))
-			}
-			if err != nil {
-				if ctx.Err() == nil {
-					out[i].Status = "unreachable"
-				}
-				return
-			}
-			_ = conn.Close()
-			out[i].Status = "reachable_unverified"
+			targets := []string{"127.0.0.1", "::1"}
+			owned := false
 			if pid > 0 {
-				raw, err := projectServiceCommand(ctx, "/usr/sbin/lsof", "-nP", "-a", "-p", strconv.Itoa(pid), "-iTCP:"+strconv.Itoa(port), "-sTCP:LISTEN", "-Fp")
+				raw, err := projectServiceCommand(ctx, "/usr/sbin/lsof", "-nP", "-a", "-p", strconv.Itoa(pid), "-iTCP:"+strconv.Itoa(port), "-sTCP:LISTEN", "-Fpn")
 				if err == nil {
-					for _, line := range strings.Split(string(raw), "\n") {
-						if line == fmt.Sprintf("p%d", pid) {
-							out[i].Status = "owned_listener"
+					addresses := projectServiceListenerAddresses(string(raw), pid, port)
+					if len(addresses) > 0 {
+						owned = true
+						out[i].Addresses = addresses
+						targets = nil
+						for _, address := range addresses {
+							if address == "*" || address == "0.0.0.0" || address == "::" {
+								targets = append(targets, "127.0.0.1", "::1")
+							} else if local[address] {
+								targets = append(targets, address)
+							}
 						}
 					}
 				}
 			}
+			for _, address := range targets {
+				conn, err := (&net.Dialer{Timeout: 300 * time.Millisecond}).DialContext(ctx, "tcp", net.JoinHostPort(address, strconv.Itoa(port)))
+				if err != nil {
+					continue
+				}
+				_ = conn.Close()
+				out[i].Status = "reachable_unverified"
+				if owned {
+					out[i].Status = "owned_listener"
+				}
+				return
+			}
+			if ctx.Err() != nil {
+				return
+			}
+			if owned {
+				out[i].Status = "owned_listener_unreachable"
+				return
+			}
+			// Even a non-loopback-only listener must block a new service from starting.
+			raw, err := projectServiceCommand(ctx, "/usr/sbin/lsof", "-nP", "-iTCP:"+strconv.Itoa(port), "-sTCP:LISTEN", "-Fp")
+			if err == nil && strings.HasPrefix(strings.TrimSpace(string(raw)), "p") {
+				out[i].Status = "listener_unverified"
+				return
+			}
+			out[i].Status = "unreachable"
 		}(i, port)
 	}
 	wg.Wait()
@@ -407,7 +476,7 @@ func (macProjectServiceRuntime) observe(ctx context.Context, item projectService
 	o.ports = projectServicePorts(ctx, item.Ports, o.pid)
 	if o.identity == "process_verified" {
 		for _, p := range o.ports {
-			if p.Status != "owned_listener" {
+			if p.Status != "owned_listener" && p.Status != "owned_listener_unreachable" {
 				o.status, o.identity, o.pid, o.digest = "observed", "port_only", 0, ""
 				o.message = "采样时监听进程发生变化；未核实进程身份。"
 				break
@@ -511,7 +580,7 @@ func newProjectServiceView(item projectServiceEntry, o projectServiceObservation
 		for _, p := range o.ports {
 			owned = owned && p.Status == "owned_listener"
 			allReachable = allReachable && (p.Status == "owned_listener" || p.Status == "reachable_unverified")
-			allDown = allDown && p.Status == "unreachable"
+			allDown = allDown && (p.Status == "unreachable" || p.Status == "owned_listener_unreachable")
 		}
 		switch {
 		case owned && o.status == "running" && (o.identity == "verified" || o.identity == "process_verified"):
