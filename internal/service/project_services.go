@@ -29,15 +29,16 @@ const projectServiceLimit = 32
 // administrator can operate only a locally registered and hash-pinned
 // LaunchAgent. Ports and display names are data, never command input.
 type projectServiceEntry struct {
-	ID            string `json:"id"`
-	ProjectID     string `json:"project_id"`
-	Name          string `json:"name"`
-	Kind          string `json:"kind"`
-	Label         string `json:"label,omitempty"`
-	PlistSHA256   string `json:"plist_sha256,omitempty"`
-	ProcessSHA256 string `json:"process_command_sha256,omitempty"`
-	AllowControl  bool   `json:"allow_control,omitempty"`
-	Ports         []int  `json:"ports"`
+	ID             string `json:"id"`
+	ProjectID      string `json:"project_id"`
+	Name           string `json:"name"`
+	Kind           string `json:"kind"`
+	Label          string `json:"label,omitempty"`
+	LocalPlistPath string `json:"local_plist_path,omitempty"`
+	PlistSHA256    string `json:"plist_sha256,omitempty"`
+	ProcessSHA256  string `json:"process_command_sha256,omitempty"`
+	AllowControl   bool   `json:"allow_control,omitempty"`
+	Ports          []int  `json:"ports"`
 }
 
 type projectServiceConfig struct {
@@ -46,9 +47,10 @@ type projectServiceConfig struct {
 }
 
 type projectServicePort struct {
-	Port      int      `json:"port"`
-	Status    string   `json:"status"`
-	Addresses []string `json:"addresses,omitempty"`
+	Port        int      `json:"port"`
+	Status      string   `json:"status"`
+	Addresses   []string `json:"addresses,omitempty"`
+	ListenerPID int      `json:"listener_pid,omitempty"`
 }
 
 type projectServiceView struct {
@@ -150,7 +152,7 @@ func decodeProjectServices(raw []byte, projects map[string]bool) (projectService
 			ports[port] = true
 		}
 		if item.Kind == "observe" {
-			if item.Label != "" || item.AllowControl || item.PlistSHA256 != "" || len(item.Ports) == 0 ||
+			if item.Label != "" || item.LocalPlistPath != "" || item.AllowControl || item.PlistSHA256 != "" || len(item.Ports) == 0 ||
 				(item.ProcessSHA256 != "" && !serviceDigestRE.MatchString(item.ProcessSHA256)) {
 				return cfg, errors.New("port-only observations cannot grant control")
 			}
@@ -162,6 +164,7 @@ func decodeProjectServices(raw []byte, projects map[string]bool) (projectService
 			labels[item.Label] || strings.HasPrefix(item.Label, "com.ioant.localservice") ||
 			strings.HasPrefix(item.Label, "com.ioant.ils") ||
 			(item.PlistSHA256 != "" && !serviceDigestRE.MatchString(item.PlistSHA256)) ||
+			(item.LocalPlistPath != "" && (!filepath.IsAbs(item.LocalPlistPath) || !serviceDigestRE.MatchString(item.PlistSHA256))) ||
 			(item.AllowControl && !serviceDigestRE.MatchString(item.PlistSHA256)) {
 			return cfg, errors.New("invalid LaunchAgent identity or control approval")
 		}
@@ -205,20 +208,36 @@ func projectServiceControlCommand(ctx context.Context, executable string, args .
 	return exec.CommandContext(limited, executable, args...).CombinedOutput()
 }
 
-func projectServiceAgentPath(label string) (string, error) {
+// Existing project-owned runtime plists may live outside LaunchAgents.
+// Accept only an exact hash-pinned, owner-local plist under the two designated
+// application/workspace roots. The browser cannot set this path.
+func projectServiceAgentPath(item projectServiceEntry) (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return "", err
 	}
-	return filepath.Join(home, "Library", "LaunchAgents", label+".plist"), nil
+	if item.LocalPlistPath == "" {
+		return filepath.Join(home, "Library", "LaunchAgents", item.Label+".plist"), nil
+	}
+	path := item.LocalPlistPath
+	if filepath.Clean(path) != path || !filepath.IsAbs(path) || filepath.Ext(path) != ".plist" || !serviceDigestRE.MatchString(item.PlistSHA256) {
+		return "", errors.New("invalid external launch agent path")
+	}
+	for _, root := range []string{filepath.Join(home, "Library", "Application Support"), filepath.Join(home, "Documents", "workspace")} {
+		rel, err := filepath.Rel(root, path)
+		if err == nil && rel != "." && rel != ".." && !strings.HasPrefix(rel, ".."+string(os.PathSeparator)) {
+			return path, nil
+		}
+	}
+	return "", errors.New("launch agent path outside owner project roots")
 }
 
 func projectServiceAgentIdentity(ctx context.Context, item projectServiceEntry) (string, string, error) {
-	path, err := projectServiceAgentPath(item.Label)
+	path, err := projectServiceAgentPath(item)
 	if err != nil || os.Getuid() == 0 {
 		return "", "", errors.New("invalid LaunchAgent home")
 	}
-	// The fixed user LaunchAgents path must not be redirected through a symlink.
+	// No owner-pinned plist path may be redirected through a symlink.
 	real, err := filepath.EvalSymlinks(path)
 	if err != nil || real != path {
 		return "", "", errors.New("LaunchAgent file missing or redirected")
@@ -325,6 +344,41 @@ func projectServiceListenerAddresses(raw string, pid, port int) []string {
 	}
 	return result
 }
+func projectServiceListenerPIDs(raw string) []int {
+	result := []int{}
+	seen := map[int]bool{}
+	for _, line := range strings.Split(raw, "\n") {
+		if !strings.HasPrefix(line, "p") {
+			continue
+		}
+		pid, err := strconv.Atoi(strings.TrimPrefix(line, "p"))
+		if err == nil && pid > 0 && !seen[pid] {
+			seen[pid] = true
+			result = append(result, pid)
+		}
+	}
+	return result
+}
+func projectServiceIsChild(ctx context.Context, pid, parent int) bool {
+	for step := 0; step < 8 && pid > 1 && ctx.Err() == nil; step++ {
+		if pid == parent {
+			return true
+		}
+		raw, err := projectServiceCommand(ctx, "/bin/ps", "-p", strconv.Itoa(pid), "-o", "uid=", "-o", "ppid=")
+		f := strings.Fields(string(raw))
+		if err != nil || len(f) != 2 {
+			return false
+		}
+		uid, e1 := strconv.Atoi(f[0])
+		ppid, e2 := strconv.Atoi(f[1])
+		if e1 != nil || e2 != nil || uid != os.Getuid() || ppid == pid {
+			return false
+		}
+		pid = ppid
+	}
+	return false
+}
+
 func projectServicePorts(ctx context.Context, ports []int, pid int) []projectServicePort {
 	out := make([]projectServicePort, len(ports))
 	local := projectServiceLocalAddresses()
@@ -340,23 +394,48 @@ func projectServicePorts(ctx context.Context, ports []int, pid int) []projectSer
 			targets := []string{"127.0.0.1", "::1"}
 			owned := false
 			if pid > 0 {
+				listenerPID := pid
 				raw, err := projectServiceCommand(ctx, "/usr/sbin/lsof", "-nP", "-a", "-p", strconv.Itoa(pid), "-iTCP:"+strconv.Itoa(port), "-sTCP:LISTEN", "-Fpn")
+				addresses := []string{}
 				if err == nil {
-					addresses := projectServiceListenerAddresses(string(raw), pid, port)
-					if len(addresses) > 0 {
-						owned = true
-						out[i].Addresses = addresses
-						targets = nil
-						for _, address := range addresses {
-							if address == "*" || address == "0.0.0.0" || address == "::" {
-								targets = append(targets, "127.0.0.1", "::1")
-							} else if local[address] {
-								targets = append(targets, address)
+					addresses = projectServiceListenerAddresses(string(raw), pid, port)
+				}
+				if len(addresses) == 0 {
+					// LaunchAgents can be shell wrappers. A distinct listener is
+					// attributable only through the live same-owner parent chain.
+					all, e := projectServiceCommand(ctx, "/usr/sbin/lsof", "-nP", "-iTCP:"+strconv.Itoa(port), "-sTCP:LISTEN", "-Fpn")
+					if e == nil {
+						candidate := 0
+						for _, c := range projectServiceListenerPIDs(string(all)) {
+							if c != pid && projectServiceIsChild(ctx, c, pid) {
+								if candidate != 0 {
+									candidate = 0
+									break
+								}
+								candidate = c
 							}
+						}
+						if candidate > 0 {
+							listenerPID = candidate
+							addresses = projectServiceListenerAddresses(string(all), candidate, port)
+						}
+					}
+				}
+				if len(addresses) > 0 {
+					owned = true
+					out[i].Addresses = addresses
+					out[i].ListenerPID = listenerPID
+					targets = nil
+					for _, address := range addresses {
+						if address == "*" || address == "0.0.0.0" || address == "::" {
+							targets = append(targets, "127.0.0.1", "::1")
+						} else if local[address] {
+							targets = append(targets, address)
 						}
 					}
 				}
 			}
+
 			for _, address := range targets {
 				conn, err := (&net.Dialer{Timeout: 300 * time.Millisecond}).DialContext(ctx, "tcp", net.JoinHostPort(address, strconv.Itoa(port)))
 				if err != nil {
@@ -378,7 +457,7 @@ func projectServicePorts(ctx context.Context, ports []int, pid int) []projectSer
 			}
 			// Even a non-loopback-only listener must block a new service from starting.
 			raw, err := projectServiceCommand(ctx, "/usr/sbin/lsof", "-nP", "-iTCP:"+strconv.Itoa(port), "-sTCP:LISTEN", "-Fp")
-			if err == nil && strings.HasPrefix(strings.TrimSpace(string(raw)), "p") {
+			if err == nil && len(projectServiceListenerPIDs(string(raw))) > 0 {
 				out[i].Status = "listener_unverified"
 				return
 			}

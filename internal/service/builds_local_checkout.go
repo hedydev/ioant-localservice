@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -334,6 +335,28 @@ func (a *App) buildJobsLocal(w http.ResponseWriter, r *http.Request) {
 	respond(w, http.StatusOK, out)
 }
 
+// Existing iOS Ad Hoc artifacts are immutable. A repeat build of the
+// same source needs a new build number rather than republishing a different
+// binary under the old version/build identity. Store/TestFlight lanes are
+// intentionally outside this policy.
+func nextLocalAdHocBuild(project string, sourceCount int64, releases []Release) (int64, error) {
+	if sourceCount <= 0 {
+		return 0, fmt.Errorf("invalid source build count")
+	}
+	highest := int64(0)
+	for _, r := range releases {
+		if r.ProjectID == project && r.Platform == "ios" && r.Delivery != "testflight" && r.Build > highest {
+			highest = r.Build
+		}
+	}
+	if highest < sourceCount {
+		return sourceCount, nil
+	}
+	if highest == int64(^uint64(0)>>1) {
+		return 0, fmt.Errorf("build number overflow")
+	}
+	return highest + 1, nil
+}
 func (a *App) runLocalCheckoutBuild(ctx context.Context, cancel context.CancelFunc, job BuildJob, source BuildSource, profile *ReleaseProfile, info SourceInfo, snapshot buildSourceSnapshot) {
 	defer func() {
 		cancel()
@@ -410,6 +433,7 @@ func (a *App) runLocalCheckoutBuild(ctx context.Context, cancel context.CancelFu
 		_ = a.writeBuild(job)
 	}}
 	var selectedSigning *codeSigningIdentity
+	var minimumAdHocBuild int64
 	if profile != nil {
 		env = append(env,
 			"ILS_PLATFORM="+profile.Platform,
@@ -419,12 +443,33 @@ func (a *App) runLocalCheckoutBuild(ctx context.Context, cancel context.CancelFu
 			"ILS_LANE="+profile.Lane,
 			"ILS_ENVIRONMENT="+profile.Environment,
 		)
+		if profile.Lane == "ios-adhoc" && profile.ResultContract == "ils-result-v1" {
+			value, countErr := runValueCommand(ctx, source.Path, log, env, "git rev-list --count HEAD")
+			count, parseErr := strconv.ParseInt(value, 10, 64)
+			if countErr != nil || parseErr != nil {
+				finish("failed", "无法核对本地构建号")
+				return
+			}
+			a.mu.RLock()
+			next, nextErr := nextLocalAdHocBuild(job.ProjectID, count, a.state.Releases)
+			a.mu.RUnlock()
+			if nextErr != nil {
+				finish("failed", "无法分配本地 Ad Hoc 构建号")
+				return
+			}
+			minimumAdHocBuild = next
+			env = append(env, "ILS_BUILD_NUMBER="+strconv.FormatInt(next, 10))
+			fmt.Fprintf(log, "ILS Ad Hoc reserved build: %d (source commit count %d)\n", next, count)
+		}
 		if profile.AppleTeamID != "" {
 			env = append(env, "ILS_APPLE_TEAM_ID="+profile.AppleTeamID)
 		}
 		if isStoreCandidateLane(profile.Lane) {
 			signing, signingErr := a.resolveDeclaredStoreCandidateSigning(ctx, source.Path, job.ProjectID, *profile)
-			if signingErr != nil { finish("failed", signingErr.Error()); return }
+			if signingErr != nil {
+				finish("failed", signingErr.Error())
+				return
+			}
 			selectedSigning = &signing
 			env = append(storeCandidateEnv(env), "ILS_APPLE_SIGNING_IDENTITY="+signing.Identity, "ILS_APPLE_SIGNING_FINGERPRINT="+signing.Hash)
 			fmt.Fprintln(log, "App Store candidate: export only; no ILS publication or Apple upload")
@@ -516,6 +561,15 @@ func (a *App) runLocalCheckoutBuild(ctx context.Context, cancel context.CancelFu
 				finish("failed", resultErr.Error())
 				return
 			}
+			if minimumAdHocBuild > 0 {
+				actual, parseErr := strconv.ParseInt(result.Build, 10, 64)
+				if parseErr != nil || actual < minimumAdHocBuild {
+					job.Result = &result
+					_ = a.writeBuild(job)
+					finish("failed", fmt.Sprintf("本地 Ad Hoc 构建号未达到 %d；项目构建脚本必须遵循 ILS_BUILD_NUMBER，未发布", minimumAdHocBuild))
+					return
+				}
+			}
 			job.Result = &result
 			job.Platform = result.Platform
 			job.Lane = result.Lane
@@ -526,7 +580,9 @@ func (a *App) runLocalCheckoutBuild(ctx context.Context, cancel context.CancelFu
 				job.StageState = "succeeded"
 				job.Progress = nil
 				job.Message = "App Store 候选包已导出；未上传 Apple，未创建公开 Release"
-				if isStoreCommerceProfile(*profile){job.Message = "私有内购验收包已导出；未上传 Apple，禁止公开发布"}
+				if isStoreCommerceProfile(*profile) {
+					job.Message = "私有内购验收包已导出；未上传 Apple，禁止公开发布"
+				}
 				finish("succeeded", "")
 				return
 			}

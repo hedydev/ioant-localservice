@@ -338,3 +338,26 @@ func TestProjectServicePinnedListenerAddressParser(t *testing.T) {
 		t.Fatalf("wrong exact listener evidence %v", got)
 	}
 }
+
+func TestOwnerPinnedProjectRuntimePlistPath(t *testing.T) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		t.Fatal(err)
+	}
+	good := filepath.Join(home, "Library", "Application Support", "Test Project", "service.plist")
+	item := projectServiceEntry{Label: "com.ioant.qa.test", LocalPlistPath: good, PlistSHA256: strings.Repeat("a", 64)}
+	if got, err := projectServiceAgentPath(item); err != nil || got != good {
+		t.Fatalf("expected pinned owner path %v %q", err, got)
+	}
+	for _, bad := range []string{"/tmp/service.plist", filepath.Join(home, "Documents", "workspace-bad", "service.plist"), filepath.Join(home, "Library", "Application Support", "service.sh")} {
+		item.LocalPlistPath = bad
+		if _, err := projectServiceAgentPath(item); err == nil {
+			t.Fatalf("accepted outside path %s", bad)
+		}
+	}
+	item.LocalPlistPath = good
+	item.PlistSHA256 = ""
+	if _, err := projectServiceAgentPath(item); err == nil {
+		t.Fatal("accepted external path without SHA")
+	}
+}

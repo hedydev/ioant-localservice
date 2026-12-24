@@ -37,7 +37,7 @@
 配置每次读取时重新验证。没有文件时，默认不执行任何命令；未知项目、重复 ID/label、非法端口、未识别字段、任意 shell/command 等导致登记拒绝。查不到数据时状态为「待核实」，不当作停止。
 
 - `observe`：对指定 loopback TCP 端口做有时限的连接探测。即使可达也**不代表身份、业务健康或正在运行的特定进程**。不提供控制。对于不是 LaunchAgent 管理的稳定本机服务，可选 `process_command_sha256`：所有声明监听端口必须归属于同一 PID，且该 PID 属于 ILS 运行用户、完整命令行 SHA256 与本机登记完全匹配，才显示「进程身份已核实」。在本机已核对 PID 后获取哈希：`ps -ww -p <已核实PID> -o command= | python3 -c 'import hashlib,sys; print(hashlib.sha256(sys.stdin.read().strip().encode()).hexdigest())'`。不保存或返回原始命令行及参数，匹配失败回落为仅端口观察，不会自动接管 PID、启停或重启它。
-- `launchd`：仅允许 `com.ioant.*`、当前非 root 用户的 GUI LaunchAgent，并固定使用 `~/Library/LaunchAgents/<label>.plist`。核验真实路径、所有权、写权限、plist Label，以及已加载任务的 launchd 路径和类型。读取不输出原始 launchctl 环境信息。声明的端口仅当可达并且由核实 PID 监听时显示「监听已核实」；不冒充 HTTP 业务健康探针或声称子进程监听的身份已核实。计划任务可能已加载但未运行，不能当作永久离线。
+- `launchd`：仅允许 `com.ioant.*`、当前非 root 用户的 GUI LaunchAgent，并默认固定使用 `~/Library/LaunchAgents/<label>.plist`。对于已存在于本机项目运行目录的 LaunchAgent，可由 owner-local 登记提供绝对 `local_plist_path`（只能在 `~/Library/Application Support` 或 `~/Documents/workspace` 下，必须额外精确固定 `plist_sha256`，禁止符号链接）；浏览器无法提供或改变此路径。核验真实路径、所有权、写权限、plist Label，以及已加载任务的 launchd 路径和类型。读取不输出原始 launchctl 环境信息。仅探测本机实际分配的 LAN/Tailscale/loopback 数字地址。声明的端口仅当可达并且由核实 PID 监听时显示「监听已核实」；不冒充 HTTP 业务健康探针或声称子进程监听的身份已核实。计划任务可能已加载但未运行，不能当作永久离线。
 - 控制默认关闭。仅在本机所有者确认确实允许该服务启停（并且没有业务任务锁、实盘交易或其他高风险操作冲突）时，加入 `"allow_control": true` 和 `"plist_sha256": "<实际 plist SHA256>"`。在本机使用 `shasum -a 256 ~/Library/LaunchAgents/<label>.plist` 获取实际哈希。文件修改后即禁止控制，重新核实登记后才能恢复。不要把所有拥有相同前缀的服务批量设为可控，不要把 ILS 自身、未经核验的共享基础设施、交易服务、远程节点加入控制。
 - 未登记的项目服务可先通过只读端口观察；要支持启停，应独立完成可靠的 LaunchAgent 迁移、工作状态与数据持久化核验，再正式登记。项目服务管理不会主动迁移、创建 LaunchAgent 或修改系统权限。
 

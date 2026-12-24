@@ -38,7 +38,7 @@ function renderServices(){
    return '<div class="runtime-row">'+
     '<div class="runtime-service-name"><strong>'+escapeHTML(s.name)+'</strong><small>'+escapeHTML(s.label||'本机端口')+'</small></div>'+
     '<div class="runtime-cell"><small>状态</small><span class="runtime-status '+statusClass(s.status)+'">'+label(s.status)+'</span><small>'+(s.pid?'PID '+escapeHTML(s.pid):'PID —')+'</small></div>'+
-    '<div class="runtime-cell"><small>端口</small>'+(ports.length?ports.map(port=>'<div class="runtime-port"><code>'+escapeHTML(port.port)+'</code><span class="'+statusClass(port.status)+'">'+label(port.status)+'</span>'+(Array.isArray(port.addresses)&&port.addresses.length?'<small>'+escapeHTML(port.addresses.join(' · '))+'</small>':'')+'</div>').join(''):'<span>—</span>')+'</div>'+
+    '<div class="runtime-cell"><small>端口</small>'+(ports.length?ports.map(port=>'<div class="runtime-port"><code>'+escapeHTML(port.port)+'</code><span class="'+statusClass(port.status)+'">'+label(port.status)+'</span>'+(Array.isArray(port.addresses)&&port.addresses.length?'<small>'+escapeHTML(port.addresses.join(' · '))+(port.listener_pid&&port.listener_pid!==s.pid?' · PID '+escapeHTML(port.listener_pid):'')+'</small>':'')+'</div>').join(''):'<span>—</span>')+'</div>'+
     '<div class="runtime-cell"><small>健康 / 身份</small><span class="'+statusClass(s.health)+'">'+label(s.health)+'</span><small>'+label(s.identity)+'</small></div>'+
     '<div class="runtime-actions">'+(buttons||'<span class="meta">仅查看</span>')+'</div>'+
     (s.message?'<p class="runtime-message meta">'+escapeHTML(s.message)+'</p>':'')+'</div>';
