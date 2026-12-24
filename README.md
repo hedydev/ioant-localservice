@@ -108,6 +108,10 @@ For a local artifact lane, ILS validates the result file and artifact, then publ
 
 Existing legacy Release Profiles using `artifact`, `version_command`, and `build_number_command`, plus project-owned self-publishing `release*.sh` scripts, remain supported for compatibility.
 
+### Project runtime services
+
+The administrator-only **项目服务** page shows registered projects, owner-local service identities, process and local listener state. Only explicitly hash-pinned, owner-authorized macOS LaunchAgents may start, stop or restart; manual services can be registered for read-only port observation. See [PROJECT_SERVICES.md](docs/PROJECT_SERVICES.md) for the local allowlist schema, safety boundaries, API and acceptance checks.
+
 See [RELEASE_PROFILES.md](docs/RELEASE_PROFILES.md) for the preferred profile/result contract and [RELEASE_SCRIPTS.md](docs/RELEASE_SCRIPTS.md) for the legacy project-script runner.
 
 ## iOS: signing versus device trust

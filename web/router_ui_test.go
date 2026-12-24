@@ -13,7 +13,7 @@ func TestProjectAwareSPARouting(t *testing.T) {
 	router := string(routerRaw)
 	for _, required := range []string{
 		"#/projects/",
-		"export const globalViews=new Set(['services','apple','settings'])",
+		"export const globalViews=new Set(['services','apple','settings','project-services'])",
 		"if(globalViews.has(view))return '#/'+view;",
 		"export function readRoute()",
 		"export function writeRoute(",

@@ -63,6 +63,8 @@ type state struct {
 	Releases []Release `json:"releases"`
 }
 type App struct {
+	projectServiceMu sync.Mutex
+	projectRuntime projectServiceRuntime
 	folderPickerMu sync.Mutex
 	ascMu          sync.Mutex
 	ascRefreshing  bool
@@ -205,6 +207,7 @@ func (a *App) authorized(w http.ResponseWriter, r *http.Request) bool {
 }
 func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
+	a.registerProjectServiceRoutes(mux)
 	mux.HandleFunc("GET /api/admin/session", func(w http.ResponseWriter, r *http.Request) {
 		if !a.authorized(w, r) {
 			return

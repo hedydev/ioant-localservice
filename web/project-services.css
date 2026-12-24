@@ -1,0 +1,39 @@
+#view-project-services:not([hidden]){grid-template-columns:minmax(0,1fr);max-width:1180px}
+#view-project-services .runtime-summary,#view-project-services .runtime-project-list{grid-column:1/-1;min-width:0}
+.runtime-summary{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;padding:14px 0;color:var(--muted)}
+.runtime-summary p{flex-basis:100%;margin:0}
+.runtime-stats{display:flex;gap:12px 20px;flex-wrap:wrap;font-size:.86rem}
+.runtime-stats strong{color:var(--text,inherit);font-size:1.12rem;font-weight:650}
+.runtime-project-list{display:grid;gap:12px}
+.runtime-project{padding:16px;min-width:0}
+.runtime-project-title{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:10px}
+.runtime-project-title h3{font-weight:650;font-size:1rem;margin:0}
+.runtime-project-title small,.runtime-service-name small,.runtime-cell small{display:block;font-size:.73rem;font-weight:400;color:var(--muted);overflow-wrap:anywhere}
+.runtime-row{display:grid;grid-template-columns:minmax(130px,1.4fr) minmax(100px,.8fr) minmax(110px,1fr) minmax(110px,1fr) minmax(100px,auto);gap:10px 14px;align-items:center;border-top:1px solid var(--line);padding:13px 0}
+.runtime-row:last-child{padding-bottom:0}
+.runtime-service-name,.runtime-cell{min-width:0;overflow-wrap:anywhere;font-size:.82rem}
+.runtime-service-name strong{font-size:.88rem;font-weight:650}
+.runtime-cell>small:first-child{margin-bottom:4px}
+.runtime-cell>small:not(:first-child){margin-top:3px}
+.runtime-port{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:2px 0}
+.runtime-port code{white-space:nowrap}
+.runtime-port span{font-size:.73rem}
+.runtime-ok{color:#26774a;font-weight:600}
+.runtime-muted{color:var(--muted)}
+.runtime-error{color:#a63232}
+.runtime-actions{display:flex;align-items:center;justify-content:flex-end;gap:5px;flex-wrap:wrap}
+.runtime-actions button{padding:7px 10px;min-width:0;font-size:.8rem}
+.runtime-empty,.runtime-message{margin:0}
+.runtime-message{grid-column:1/-1;font-size:.75rem;line-height:1.5}
+:root[data-theme="dark"] .runtime-ok{color:#8bcf9f}
+:root[data-theme="dark"] .runtime-error{color:#ffacac}
+@media(max-width:900px){
+ .runtime-row{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+ .runtime-service-name{grid-column:1/-1}
+ .runtime-actions{justify-content:flex-start}
+}
+@media(max-width:400px){
+ .runtime-project{padding:12px}
+ .runtime-summary{padding:8px 0}
+ .runtime-stats{gap:7px 12px}
+}

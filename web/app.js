@@ -38,6 +38,7 @@ const optionalModules=[
  ['./js/build-log-live.js','initBuildLogLive','实时日志'],
  ['./js/ios.js','initIOS','iOS'],
  ['./js/services.js','initServices','设备与 OTA'],
+ ['./js/project-services.js','initProjectServices','项目服务'],
  ['./js/app-store-connect.js','initAppStoreConnect','App Store Connect'],
  ['./js/automation.js','initAutomation','自动化']
 ];
