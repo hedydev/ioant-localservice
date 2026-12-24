@@ -976,7 +976,7 @@ func (a *App) runBuild(ctx context.Context, cancel context.CancelFunc, j BuildJo
 	if profile!=nil && isStoreCandidateLane(profile.Lane){finish("failed","App Store 候选包必须使用本地 checkout 构建流程");return}
 	info,e:=inspectSource(source)
 	if e!=nil || info.Blocker!="" { finish("failed","执行前 Git 状态发生变化，请重新扫描"); return }
-	env:=append(os.Environ(),"GIT_TERMINAL_PROMPT=0")
+	env:=append(buildHostEnvironment(),"GIT_TERMINAL_PROMPT=0")
 	fmt.Fprintln(log,"ILS: git pull --ff-only (hooks and autostash disabled)")
 	pullCtx,pullCancel:=context.WithTimeout(ctx,3*time.Minute)
 	e=runProcess(pullCtx,source.Path,log,env,"git","-c","core.hooksPath=/dev/null","-c","rebase.autoStash=false","-c","merge.autoStash=false","pull","--ff-only")

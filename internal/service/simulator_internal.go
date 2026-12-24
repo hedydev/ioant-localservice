@@ -274,7 +274,7 @@ func (a *App) runSimulatorInternalTestBuild(ctx context.Context, cancel context.
 		dirtyValue = "1"
 	}
 	tokenFile := filepath.Join(a.data, "admin-token")
-	env := append(os.Environ(),
+	env := append(buildHostEnvironment(),
 		"GIT_TERMINAL_PROMPT=0",
 		"LOCALSERVICE_URL="+a.buildOrigin, "LOCALSERVICE_TOKEN_FILE="+tokenFile, "LOCALSERVICE_ROOT="+a.buildRoot,
 		"LOCALSERVICE_PROJECT_ID="+job.ProjectID, "LOCALSERVICE_JOB_ID="+job.ID, "LOCALSERVICE_OUTPUT_DIR="+output, "LOCALSERVICE_GIT_COMMIT="+job.Commit,

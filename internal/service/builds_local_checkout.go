@@ -361,7 +361,7 @@ func (a *App) runLocalCheckoutBuild(ctx context.Context, cancel context.CancelFu
 	log := &cappedLog{file: file, secret: a.token}
 	defer log.Flush()
 
-	env := append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	env := append(buildHostEnvironment(), "GIT_TERMINAL_PROMPT=0")
 	fmt.Fprintf(log, "ILS local checkout build\nBranch: %s\nHEAD: %s\nDirty: %t\nUpstream: %s\nRemote: %s\nBuild type: %s\nNo git pull/stash/reset/clean/checkout is performed.\n", snapshot.Branch, snapshot.Head, snapshot.Dirty, snapshot.Upstream, snapshot.Remote, snapshot.BuildType)
 	a.refreshProjectIcons(job.ProjectID, source.Path)
 	if job.Platform != "" {
