@@ -26,6 +26,7 @@
   <nav id="global-services-nav" aria-label="全局功能">
     <button id="global-services-button" data-global-view="services">设备与 OTA<small>全项目共用</small></button>
     <button id="global-project-services-button" data-global-view="project-services" data-admin hidden>项目服务<small>运行状态与启停</small></button>
+    <button id="global-project-git-button" data-global-view="project-git" data-admin hidden>Git 项目<small>分支与提交状态</small></button>
   </nav>
   <div class="section-label" style="margin-top:28px">项目空间 <button data-admin hidden id="new-project" class="icon-button" aria-label="新建项目">＋</button></div>
   <nav id="projects" aria-label="项目"></nav>
@@ -95,6 +96,12 @@
     </div>
     <div id="project-services-summary" class="runtime-summary" role="status" aria-live="polite">正在读取登记…</div>
     <div id="project-services-list" class="runtime-project-list"></div>
+  </section>
+
+  <section id="view-project-git" class="workspace-view" data-view-panel="project-git" data-admin-view hidden>
+    <div class="view-heading"><div><h2>Git 项目</h2><p>已注册项目的开发与构建工作树、提交及远程分支，只读取状态。</p></div><button id="project-git-refresh" type="button">刷新本机</button></div>
+    <div id="project-git-summary" role="status" aria-live="polite">正在读取登记…</div>
+    <div id="project-git-list"></div>
   </section>
 
   <section id="view-overview" class="workspace-view" data-view-panel="overview">

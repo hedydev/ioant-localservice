@@ -63,6 +63,10 @@ type state struct {
 	Releases []Release `json:"releases"`
 }
 type App struct {
+	gitOverviewMu            sync.Mutex
+	gitOverviewCache         map[string]gitOverviewCacheEntry
+	gitOverviewFixtureRoot   string
+	gitOverviewFixtureRemote func(context.Context, string) (string, error)
 	projectServiceMu sync.Mutex
 	projectRuntime projectServiceRuntime
 	folderPickerMu sync.Mutex
@@ -208,6 +212,7 @@ func (a *App) authorized(w http.ResponseWriter, r *http.Request) bool {
 func (a *App) Handler() http.Handler {
 	mux := http.NewServeMux()
 	a.registerProjectServiceRoutes(mux)
+	a.registerProjectGitRoutes(mux)
 	mux.HandleFunc("GET /api/admin/session", func(w http.ResponseWriter, r *http.Request) {
 		if !a.authorized(w, r) {
 			return

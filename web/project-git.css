@@ -1,0 +1,24 @@
+#view-project-git:not([hidden]){grid-template-columns:minmax(0,1fr);max-width:1180px}
+#project-git-list{display:grid;gap:12px;min-width:0}
+#project-git-summary{padding:10px 0;color:var(--muted)}
+.git-project{min-width:0;padding:16px}
+.git-project-heading,.git-checkout-heading,.git-project-actions{display:flex;align-items:center;gap:10px;justify-content:space-between;flex-wrap:wrap}
+.git-project-heading h3{font-weight:650;font-size:1rem;margin:0}
+.git-project-heading small,.git-facts small,.git-branches td small{display:block;color:var(--muted);font-size:.75rem;font-weight:400}
+.git-project-heading>div,.git-checkout,.git-facts>div{min-width:0;overflow-wrap:anywhere}
+.git-project-actions button{font-size:.8rem;padding:7px 10px;min-width:0}
+.git-project p{font-size:.78rem;line-height:1.55;overflow-wrap:anywhere}
+.git-checkout{border-top:1px solid var(--line);padding:12px 0}
+.git-checkout-heading{font-size:.86rem}
+.git-facts{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 14px;margin:10px 0;font-size:.82rem}
+.git-facts small{margin-bottom:3px}
+.git-branches{font-size:.8rem}
+.git-branches summary{cursor:pointer;font-weight:600;padding:6px 0}
+.git-branches table{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left;font-size:.77rem}
+.git-branches th,.git-branches td{padding:8px 5px;text-align:left;border-top:1px solid var(--line);overflow-wrap:anywhere;vertical-align:middle}
+.git-branches th:first-child{width:27%}
+.git-branches td strong{font-weight:600}
+.git-ok{color:#26774a;font-weight:600}.git-error{color:#a63232}.git-muted{color:var(--muted)}
+:root[data-theme="dark"] .git-ok{color:#8bcf9f}:root[data-theme="dark"] .git-error{color:#ffacac}
+@media(max-width:900px){.git-facts{grid-template-columns:repeat(2,minmax(0,1fr))}.git-branches table,.git-branches tbody,.git-branches tr,.git-branches td{display:block;width:100%}.git-branches thead{display:none}.git-branches tr{border-top:1px solid var(--line);padding:6px 0}.git-branches td{border:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:3px 0;flex-wrap:wrap}.git-branches td:before{content:attr(data-label);font-size:.72rem;color:var(--muted)}.git-branches td small{display:inline}}
+@media(max-width:400px){.git-project{padding:12px}}

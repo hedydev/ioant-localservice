@@ -39,6 +39,7 @@ const optionalModules=[
  ['./js/ios.js','initIOS','iOS'],
  ['./js/services.js','initServices','设备与 OTA'],
  ['./js/project-services.js','initProjectServices','项目服务'],
+ ['./js/project-git.js','initProjectGit','Git 项目'],
  ['./js/app-store-connect.js','initAppStoreConnect','App Store Connect'],
  ['./js/automation.js','initAutomation','自动化']
 ];

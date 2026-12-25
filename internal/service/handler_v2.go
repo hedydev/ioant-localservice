@@ -11,6 +11,7 @@ import (
 func (a *App) HandlerV2() http.Handler {
 	mux := http.NewServeMux()
 	a.registerProjectServiceRoutes(mux)
+	a.registerProjectGitRoutes(mux)
 	mux.HandleFunc("GET /api/admin/session", func(w http.ResponseWriter, r *http.Request) {
 		if !a.authorized(w, r) {
 			return
